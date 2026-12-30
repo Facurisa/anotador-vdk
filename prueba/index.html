@@ -1153,14 +1153,14 @@ function armarMesa() {
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 }
 function iniciar() {
-  const Audio = window.AudioContext || window.webkitAudioContext;
-  if (!Audio || reloj) return;
+  const Audio2 = window.AudioContext || window.webkitAudioContext;
+  if (!Audio2 || reloj) return;
   try {
     if (navigator.audioSession) navigator.audioSession.type = "playback";
   } catch (e) {
   }
   if (!ctx) {
-    ctx = new Audio();
+    ctx = new Audio2();
     armarMesa();
   }
   ctx.resume();
@@ -1567,10 +1567,39 @@ function elegir(clave) {
   laminas = [...laminas.slice(0, corte + 1), ...laminasPersona(persona, datos)];
   mostrar(corte + 1);
 }
-function ponerMusica(si) {
-  conMusica = si;
+var miAudio = null;
+function sonar(si) {
+  if (miAudio) {
+    if (si) miAudio.play().catch(() => {
+    });
+    else miAudio.pause();
+    return;
+  }
   if (si) iniciar();
   else detener();
+}
+function usarMiAudio(archivo) {
+  if (!archivo) return;
+  sonar(false);
+  if (miAudio) URL.revokeObjectURL(miAudio.src);
+  miAudio = new Audio(URL.createObjectURL(archivo));
+  miAudio.loop = true;
+  miAudio.onerror = () => {
+    miAudio = null;
+    toast("No se pudo abrir ese audio");
+    mostrar(0);
+  };
+  laminas[0].quieta = true;
+  mostrar(0);
+  raiz.querySelector(".rc-lamina").insertAdjacentHTML("beforeend", '<div class="rc-botones"><button data-rc="empezar" class="principal">Empezar con mi m\xFAsica</button></div>');
+}
+function desdeElPrincipio() {
+  if (miAudio) miAudio.currentTime = 0;
+  mostrar(0);
+}
+function ponerMusica(si) {
+  conMusica = si;
+  sonar(si);
   const b = raiz.querySelector('[data-rc="musica"]');
   b.textContent = si ? "\u266A S\xED" : "\u266A No";
   b.setAttribute("aria-label", si ? "Apagar la m\xFAsica" : "Prender la m\xFAsica");
@@ -1588,7 +1617,16 @@ function alTocar(e) {
     if (a === "musica") ponerMusica(!conMusica);
     if (a === "compartir") compartir();
     if (a === "otro") mostrar(laminas.findIndex((l) => l.tipo === "elegir"));
-    if (a === "inicio") mostrar(0);
+    if (a === "inicio") desdeElPrincipio();
+    if (a === "mi-musica") {
+      pausado = true;
+      raiz.querySelector("input[type=file]").click();
+    }
+    if (a === "empezar") {
+      laminas[0].quieta = false;
+      desdeElPrincipio();
+      ponerMusica(true);
+    }
     return;
   }
   if (toqueLargo) return;
@@ -1613,10 +1651,10 @@ function alTeclear(e) {
 function alOcultar() {
   if (document.hidden) {
     pausado = true;
-    detener();
+    sonar(false);
   } else {
     pausado = false;
-    if (conMusica) iniciar();
+    if (conMusica && !laminas[0].quieta) sonar(true);
   }
 }
 function abrir() {
@@ -1631,7 +1669,7 @@ function abrir() {
   raiz.className = "recap";
   raiz.setAttribute("role", "dialog");
   raiz.setAttribute("aria-label", `Recap ${datos.anio}`);
-  raiz.innerHTML = `<div class="rc-progreso"></div><div class="rc-barra-sup"><button data-rc="musica"></button><button data-rc="cerrar" aria-label="Cerrar">\u2715</button></div><div class="rc-contenido"></div>`;
+  raiz.innerHTML = `<div class="rc-progreso"></div><div class="rc-barra-sup"><button data-rc="musica"></button><button data-rc="mi-musica">Usar mi m\xFAsica</button><button data-rc="cerrar" aria-label="Cerrar">\u2715</button></div><div class="rc-contenido"></div><input type="file" accept="audio/*,.mp3,.m4a" hidden>`;
   document.getElementById("app").appendChild(raiz);
   raiz.addEventListener("click", alTocar);
   raiz.addEventListener("pointerdown", alBajar);
@@ -1639,7 +1677,17 @@ function abrir() {
   raiz.addEventListener("pointercancel", alSoltar);
   document.addEventListener("keydown", alTeclear);
   document.addEventListener("visibilitychange", alOcultar);
+  const selector = raiz.querySelector("input[type=file]");
+  selector.addEventListener("change", () => {
+    pausado = false;
+    usarMiAudio(selector.files[0]);
+    selector.value = "";
+  });
+  selector.addEventListener("cancel", () => {
+    pausado = false;
+  });
   pausado = false;
+  if (miAudio) miAudio.currentTime = 0;
   mostrar(0);
   ponerMusica(conMusica);
   ultimo = performance.now();
@@ -1647,6 +1695,7 @@ function abrir() {
 }
 function cerrar2() {
   cancelAnimationFrame(cuadro);
+  sonar(false);
   cerrar();
   document.removeEventListener("keydown", alTeclear);
   document.removeEventListener("visibilitychange", alOcultar);
