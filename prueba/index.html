@@ -807,9 +807,8 @@ h1, h2, h3, p { margin: 0 0 10px; }
 .rc-resumen .rc-valor { font-size: 1.3rem; text-align: right; }
 .rc-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
 .rc-botones .principal { grid-column: 1 / -1; background: var(--tiza-amarillo); border-color: var(--tiza-amarillo); color: #1b1717; }
-.rc-carta { width: 168px; height: 252px; margin: 0 0 20px; padding: 10px 14px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; background: #f7f3e8; color: #1b1717; border-radius: 12px; box-shadow: inset 0 0 0 5px #f7f3e8, inset 0 0 0 7px #431321, 0 12px 26px rgba(0,0,0,.5); }
-.rc-carta b { font-size: 2.2rem; line-height: 1; font-weight: 400; align-self: flex-start; }
-.rc-carta b:last-child { align-self: flex-end; transform: rotate(180deg); }
+.rc-carta { display: block; width: auto; height: min(293px, 34vh); margin: 0 0 18px; border-radius: 10px; box-shadow: 0 12px 26px rgba(0,0,0,.5); }
+.rc-credito { font-size: .8rem; color: #a9a69e; margin: 0; }
 @media (prefers-reduced-motion: reduce) { .rc-lamina > *, .rc-barra i { animation: none; } }
 
 [hidden]{display:none!important}#entrar{display:grid;gap:12px}</style></head><body>
@@ -1181,6 +1180,10 @@ function agendar() {
 function preparar() {
   const Audio = window.AudioContext || window.webkitAudioContext;
   if (!Audio) return;
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = "playback";
+  } catch (e) {
+  }
   if (!ctx) {
     ctx = new Audio();
     const comp = ctx.createDynamicsCompressor();
@@ -1380,7 +1383,6 @@ var CARTAS = [
   [3, "espada"],
   [3, "basto"],
   [3, "copa"],
-  [2, "oro"],
   [2, "espada"],
   [2, "basto"],
   [2, "copa"],
@@ -1390,21 +1392,21 @@ var CARTAS = [
   [12, "espada"],
   [12, "basto"],
   [12, "copa"],
-  [11, "oro"],
   [11, "espada"],
-  [10, "oro"],
+  [11, "basto"],
   [10, "espada"],
+  [10, "basto"],
   [7, "copa"],
   [7, "basto"],
   [6, "oro"],
   [6, "espada"],
-  [5, "oro"],
-  [5, "espada"]
+  [5, "espada"],
+  [5, "basto"]
 ].map(([numero2, palo]) => ({ numero: numero2, palo }));
 var PEOR_CARTA = { numero: 4, palo: "copa" };
 function cartaDe(i, total) {
   const c = total > 1 && i === total - 1 ? PEOR_CARTA : CARTAS[Math.min(i, CARTAS.length - 1)];
-  return { ...c, nombre: `${c.numero} de ${c.palo === "muestra" ? "la muestra" : c.palo}` };
+  return { ...c, archivo: `./img/cartas/${c.palo === "muestra" ? "oro" : c.palo}-${c.numero}.webp`, nombre: `${c.numero} de ${c.palo === "muestra" ? "la muestra" : c.palo}` };
 }
 function calcularRecap(historial, personas, anio) {
   const chicos = historial.filter((h) => h.tipo === "truco").map((h) => ({ ...h, cuando: aFecha(h.fecha) })).filter((h) => h.cuando.getFullYear() === anio).sort((a, b) => a.cuando - b.cuando);
@@ -1419,7 +1421,7 @@ function calcularRecap(historial, personas, anio) {
   const gente = {};
   const equipos = {};
   const obtener = (k) => {
-    if (!gente[k]) gente[k] = { clave: k, nombre: nombres[k], color: colores[k], jugados: 0, ganados: 0, diferencia: 0, racha: 0, mejorRacha: 0, companeros: {}, rivales: {}, meses: {}, paliza: null, derrota: null, ajustadas: 0, trasnochadas: 0 };
+    if (!gente[k]) gente[k] = { clave: k, nombre: nombres[k], color: colores[k], jugados: 0, ganados: 0, diferencia: 0, racha: 0, mejorRacha: 0, companeros: {}, rivales: {}, meses: {}, paliza: null, derrota: null };
     return gente[k];
   };
   const contar2 = (obj, k, gano) => {
@@ -1475,12 +1477,10 @@ function calcularRecap(historial, personas, anio) {
         p.jugados += 1;
         p.diferencia += gano ? dif : -dif;
         sumar(p.meses, c.cuando.getMonth());
-        if (c.cuando.getHours() < 6) p.trasnochadas += 1;
         if (gano) {
           p.ganados += 1;
           p.racha += 1;
           p.mejorRacha = Math.max(p.mejorRacha, p.racha);
-          if (dif <= 3) p.ajustadas += 1;
           if (esMasPaliza(resumen, p.paliza)) p.paliza = resumen;
         } else {
           p.racha = 0;
@@ -1544,10 +1544,10 @@ function calcularRecap(historial, personas, anio) {
     masJugo: [...lista2].sort((a, b) => b.jugados - a.jugados)[0] || null,
     racha: [...lista2].sort((a, b) => b.mejorRacha - a.mejorRacha)[0] || null
   };
-  lista2.forEach((p) => completarPersona(p, recap, equipos, nombres));
+  lista2.forEach((p) => completarPersona(p, equipos, nombres));
   return recap;
 }
-function completarPersona(p, recap, equipos, nombres) {
+function completarPersona(p, equipos, nombres) {
   p.mejorCompanero = [...p.companeros].filter((c) => c.ganados > 0).sort((a, b) => b.ganados - a.ganados || b.pct - a.pct)[0] || null;
   p.mufa = [...p.companeros].filter((c) => c.jugados >= 3 && c.pct < 50 && (!p.mejorCompanero || c.clave !== p.mejorCompanero.clave)).sort((a, b) => a.pct - b.pct || b.jugados - a.jugados)[0] || null;
   const mejorEquipo = (n) => Object.values(equipos).filter((e) => e.claves.length === n && e.claves.includes(p.clave) && e.ganados > 0).sort((a, b) => b.ganados - a.ganados || a.jugados - b.jugados).map((e) => ({ ...e, nombres: e.claves.filter((k) => k !== p.clave).map((k) => nombres[k]) }))[0] || null;
@@ -1556,22 +1556,6 @@ function completarPersona(p, recap, equipos, nombres) {
   p.papa = p.rivales.filter((r) => r.neto < 0).sort((a, b) => a.neto - b.neto || b.perdidos - a.perdidos)[0] || null;
   const m = mayor(p.meses);
   p.mesTop = { nombre: MESES[m[0]], n: m[1] };
-  p.personaje = personajeDe(p, recap);
-}
-function personajeDe(p, r) {
-  const reglas = [
-    [p.jugados < r.minimo, "El Fantasma", `Jugaste ${p.jugados} de ${r.total} partidos. Hay fotos tuyas, dicen.`],
-    [p.puesto === 1, "El Patr\xF3n de la Mesa", "Nadie gan\xF3 m\xE1s partidos que vos. Los dem\xE1s juegan por el segundo puesto."],
-    [r.masJugo && p.clave === r.masJugo.clave, "El Enfermo del Truco", `${p.jugados} partidos en el a\xF1o. Nadie se sent\xF3 m\xE1s veces a la mesa.`],
-    [p.mejorRacha >= 5, "El Imparable", `Llegaste a ganar ${p.mejorRacha} partidos seguidos.`],
-    [p.ganados >= 4 && p.ajustadas / p.ganados >= 0.3, "El Mentiroso", `Ganaste ${p.ajustadas} partidos por 3 puntos o menos. Eso no son cartas, es cara.`],
-    [p.trasnochadas / p.jugados >= 0.35, "El Trasnochado", "Tus mejores cartas salen despu\xE9s de medianoche."],
-    [p.pct >= 58, "El Bravo", `Ganaste el ${p.pct}% de lo que jugaste. Nadie te quiere enfrente.`],
-    [p.pct <= 38, "El Mano Fr\xEDa", `Ganaste el ${p.pct}%. El a\xF1o que viene se reparte de nuevo.`],
-    [p.diferencia < 0 && p.pct >= 50, "El Sufrido", "Gan\xE1s por poco y perd\xE9s por mucho, pero gan\xE1s."]
-  ];
-  const encontrada = reglas.find(([cumple]) => cumple);
-  return encontrada ? { nombre: encontrada[1], texto: encontrada[2] } : { nombre: "El Envido Callado", texto: "Ni ruido ni papelones. Cuando se dan cuenta, ya sumaste." };
 }
 
 // ../../../../../../home/claude/anotador-vdk/js/recap.js
@@ -1597,16 +1581,7 @@ var numero = (n, sufijo = "") => `<p class="rc-numero"><span data-contar="${n}">
 var nombre = (t) => `<p class="rc-nombre">${esc(t)}</p>`;
 var dato = (rotulo, valor, nota2 = "") => `<div class="rc-dato"><span class="rc-rotulo">${rotulo}</span><span class="rc-valor">${esc(valor)}</span>${nota2 ? `<span class="rc-nota">${nota2}</span>` : ""}</div>`;
 var marcador = (r) => `${r.puntosG} a ${r.puntosP}`;
-var PALOS = {
-  oro: '<circle cx="50" cy="50" r="34" fill="#e0a21c" stroke="#7a4d05" stroke-width="4"/><circle cx="50" cy="50" r="21" fill="none" stroke="#7a4d05" stroke-width="4"/><circle cx="50" cy="50" r="7" fill="#7a4d05"/>',
-  copa: '<path d="M22 18h56c0 27-10 40-22 43v13h15v10H29V74h15V61C32 58 22 45 22 18z" fill="#b3263a" stroke="#5c0f1b" stroke-width="4" stroke-linejoin="round"/>',
-  espada: '<path d="M50 6l9 12v46H41V18z" fill="#6fa6d6" stroke="#1d4166" stroke-width="4" stroke-linejoin="round"/><path d="M26 64h48v9H26zM45 73h10v20H45z" fill="#e0a21c" stroke="#1d4166" stroke-width="4" stroke-linejoin="round"/>',
-  basto: '<path d="M42 94L33 26c-2-14 8-20 17-20s19 6 17 20l-9 68z" fill="#4d8b46" stroke="#1f441b" stroke-width="4" stroke-linejoin="round"/><path d="M36 40l-13-8M64 52l13-8M39 66l-11-6" stroke="#1f441b" stroke-width="6" stroke-linecap="round"/>'
-};
-function dibujoCarta(c) {
-  const centro = c.palo === "muestra" ? svgFantasma("#431321", 92).replace(/ style="[^"]*"/, "") : `<svg viewBox="0 0 100 100" width="112" height="112" aria-hidden="true">${PALOS[c.palo]}</svg>`;
-  return `<div class="rc-carta"><b>${c.numero}</b>${centro}<b>${c.numero}</b></div>`;
-}
+var dibujoCarta = (c) => `<img class="rc-carta" src="${c.archivo}" alt="${esc(c.nombre)}" width="190" height="293">`;
 var textoCarta = (p, d) => {
   if (p.carta.numero === 4 && p.carta.palo === "copa") return "La m\xE1s baja del mazo. Alguien ten\xEDa que ser.";
   if (p.puesto === 1) return "La m\xE1s alta de todas. El que m\xE1s gan\xF3 en el a\xF1o.";
@@ -1656,15 +1631,13 @@ function laminasPersona(p, d) {
     l.push({ color: "naranja", html: `${titulo("Asuntos de familia")}${p.hijo ? dato("Tu hijo del a\xF1o", p.hijo.nombre, `Le ganaste ${p.hijo.ganados} y perdiste ${p.hijo.perdidos}`) : dato("Tu hijo del a\xF1o", "No tuviste", "No le sacaste ventaja a nadie")}${p.papa ? dato("Tu pap\xE1 del a\xF1o", p.papa.nombre, `Te gan\xF3 ${p.papa.perdidos} y perdi\xF3 ${p.papa.ganados}`) : dato("Tu pap\xE1 del a\xF1o", "No tuviste", "Nadie te sac\xF3 ventaja")}` });
   }
   if (p.paliza || p.derrota) l.push({ color: "violeta", html: `${titulo("Tus extremos")}${p.paliza ? dato("Tu mejor paliza", marcador(p.paliza), `Contra ${esc(lista(p.paliza.perdedores))}, el ${fechaCorta(p.paliza.cuando)}`) : ""}${p.derrota ? dato("Tu peor derrota", `${p.derrota.puntosP} a ${p.derrota.puntosG}`, `Contra ${esc(lista(p.derrota.ganadores))}, el ${fechaCorta(p.derrota.cuando)}`) : ""}` });
-  l.push({ color: "amarillo", html: `${chico("Si fueras una carta, ser\xEDas el")}${nombre(p.carta.nombre)}${dibujoCarta(p.carta)}${chico(textoCarta(p, d))}` });
-  l.push({ color: "turquesa", html: `${chico(`Tu personaje del ${d.anio}`)}<div class="rc-fantasma">${svgFantasma("#f5f3ef", 120)}</div>${nombre(p.personaje.nombre)}${chico(p.personaje.texto)}` });
+  l.push({ color: "amarillo", html: `${chico("Si fueras una carta, ser\xEDas el")}${nombre(p.carta.nombre)}${dibujoCarta(p.carta)}${chico(textoCarta(p, d))}<p class="rc-credito">Naipes: Basquetteur, CC BY-SA 3.0</p>` });
   l.push({ color: "amarillo", quieta: true, html: `${titulo(`El ${d.anio} de ${esc(p.nombre)}`)}<div class="rc-resumen">${resumenDe(p).map(([r, v]) => dato(r, v)).join("")}</div><div class="rc-botones"><button data-rc="compartir" class="principal">Compartir</button><button data-rc="otro">Ver el de otro</button><button data-rc="inicio">Ver de nuevo</button></div>` });
   return l;
 }
 function resumenDe(p) {
   return [
     ["Carta", p.carta.nombre[0].toUpperCase() + p.carta.nombre.slice(1)],
-    ["Personaje", p.personaje.nombre],
     ["Partidos ganados", `${p.ganados} de ${p.jugados} (${p.pct}%)`],
     ["Puesto en el grupo", `${p.puesto}\xBA`],
     p.mejorCompanero && ["Mejor compa\xF1ero", p.mejorCompanero.nombre],
@@ -1833,24 +1806,30 @@ async function compartir() {
     x.textAlign = "center";
     x.fillText(t, W / 2, y2);
   };
-  const trazos = [...new DOMParser().parseFromString(svgFantasma("#fff", 100), "text/html").querySelectorAll("path")].map((p) => new Path2D(p.getAttribute("d")));
-  x.save();
-  x.translate(W / 2 - 121, 120);
-  x.strokeStyle = "#f5f3ef";
-  x.lineWidth = 8;
-  x.lineJoin = "round";
-  trazos.forEach((p) => x.stroke(p));
-  x.restore();
-  escribir2(`El ${datos.anio} de ${persona.nombre}`, 530, 104, "#ffd873");
+  const carta = new Image();
+  carta.src = persona.carta.archivo;
+  try {
+    await carta.decode();
+    x.save();
+    x.beginPath();
+    if (x.roundRect) x.roundRect(W / 2 - 165, 110, 330, 509, 18);
+    else x.rect(W / 2 - 165, 110, 330, 509);
+    x.clip();
+    x.drawImage(carta, W / 2 - 165, 110, 330, 509);
+    x.restore();
+  } catch (e) {
+  }
+  escribir2(`El ${datos.anio} de ${persona.nombre}`, 750, 100, "#ffd873");
   const filas = resumenDe(persona);
-  const alto = Math.min(178, (H - 190 - 660) / filas.length);
-  let y = 660;
+  const alto = Math.min(170, (H - 180 - 860) / filas.length);
+  let y = 870;
   filas.forEach(([r, v]) => {
     escribir2(r, y, 40, "rgba(245,243,239,.65)");
     escribir2(v, y + 68, 68, "#fdfdfb");
     y += alto;
   });
   escribir2("Anotador VDK", H - 90, 44, "rgba(245,243,239,.65)");
+  escribir2("Naipes: Basquetteur, CC BY-SA 3.0", H - 54, 22, "rgba(245,243,239,.5)");
   compartirCanvas(c, `truco-${datos.anio}-${persona.clave.replace(/[^a-z0-9]+/g, "-")}.png`);
 }
 function revisarInicio() {
