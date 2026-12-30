@@ -1,0 +1,1933 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#431321"><title>Prueba del recap VDK</title>
+<style>/* ============ Fuente local (offline) ============ */
+@font-face {
+  font-family: 'Tiza';
+  src: url('../css/fuentes/PatrickHand-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ============ Reset básico ============ */
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  height: 100%;
+  overscroll-behavior: none;
+}
+body {
+  font-family: 'Tiza', 'Comic Sans MS', cursive, sans-serif;
+  background: #0c0c0c;
+  color: #f2f0ea;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+button, input {
+  font-family: inherit;
+  color: inherit;
+}
+button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+h1, h2, h3, p { margin: 0 0 10px; }
+
+/* ============ Paleta de tizas de colores (jugadores podrida) ============ */
+:root {
+  --tiza-blanco: #f5f3ef;
+  --tiza-amarillo: #ffd873;
+  --tiza-rosa: #ff9ecf;
+  --tiza-celeste: #7ec8ff;
+  --tiza-verde: #8ee08e;
+  --tiza-naranja: #ffab66;
+  --tiza-violeta: #c39bff;
+  --tiza-rojo: #ff8a8a;
+  --tiza-turquesa: #6de0d0;
+}
+
+/* ============ App shell / router ============ */
+#app {
+  position: fixed;
+  inset: 0;
+  /* Refuerzo para navegadores de celular: la barra de direcciones puede
+     angostar el alto real disponible. dvh se ajusta a eso; vh a secas a
+     veces se queda con el alto "grande" y deja contenido tapado abajo. */
+  height: 100vh;
+  height: 100dvh;
+}
+.pantalla { position: absolute; inset: 0; }
+.oculta { display: none !important; }
+
+/* ============ Marco de madera ============ */
+.marco-madera {
+  position: absolute; inset: 0;
+  padding: clamp(12px, 3.2vw, 24px);
+  padding-top: max(clamp(12px, 3.2vw, 24px), env(safe-area-inset-top));
+  padding-bottom: max(clamp(12px, 3.2vw, 24px), env(safe-area-inset-bottom));
+  background:
+    linear-gradient(90deg, rgba(0,0,0,.4), transparent 6%, transparent 94%, rgba(0,0,0,.4)),
+    linear-gradient(180deg, rgba(0,0,0,.35), transparent 5%, transparent 95%, rgba(0,0,0,.35)),
+    repeating-linear-gradient(95deg, #8a5b35 0 4px, #764a29 4px 7px, #96603a 7px 12px, #7f5230 12px 16px);
+  box-sizing: border-box;
+}
+
+/* ============ Pizarra ============ */
+.pizarra {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 16px;
+  background-color: #171717;
+  background-image:
+    radial-gradient(ellipse at 50% 0%, #242424 0%, #161616 65%),
+    repeating-radial-gradient(circle at 20% 30%, rgba(255,255,255,.015) 0 1px, transparent 1px 3px),
+    repeating-radial-gradient(circle at 80% 70%, rgba(255,255,255,.012) 0 1px, transparent 1px 4px);
+  box-shadow: inset 0 0 50px rgba(0,0,0,.65), inset 0 0 3px rgba(0,0,0,.9);
+}
+/* Wrapper interno para scroll: la pizarra de afuera queda con overflow:hidden y
+   esquinas redondeadas siempre limpias, porque el navegador nunca redondea la
+   propia scrollbar de un elemento — por eso el scroll vive en este div interno,
+   no en la pizarra misma. */
+.pizarra-interior-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 14px;
+}
+
+/* ============ Textos ============ */
+.titulo-app {
+  text-align: center;
+  font-size: clamp(2rem, 8.5vw, 2.7rem);
+  letter-spacing: 1px;
+  margin: 6px 0 0;
+  color: #fff;
+  text-shadow: 0 0 10px rgba(255,255,255,.15);
+}
+.titulo-vdk { color: var(--tiza-amarillo); }
+.icono-fantasma { display: inline-block; vertical-align: middle; }
+.titulo-pantalla {
+  font-size: clamp(1.4rem, 6vw, 1.8rem);
+  text-align: center;
+  margin: 4px 0 18px;
+}
+.subtitulo-tiza {
+  font-size: 1.2rem;
+  opacity: .9;
+  margin: 14px 0 8px;
+}
+
+/* ============ Botones tiza ============ */
+.btn {
+  font-size: 1.15rem;
+  padding: 13px 20px;
+  border-radius: 10px;
+  border: 2px solid #f2f0ea;
+  text-align: center;
+  transition: transform .08s ease, background .15s ease;
+}
+.btn:active { transform: scale(.96); }
+.btn-tiza {
+  background: rgba(242,240,234,.08);
+  color: #fdfdfb;
+}
+.btn-tiza:active { background: rgba(242,240,234,.2); }
+.btn-tiza-outline {
+  background: transparent;
+  border-style: dashed;
+  color: #d8d6cf;
+  opacity: .85;
+}
+.btn-grande { width: 100%; font-size: 1.3rem; padding: 16px; margin-top: 10px; }
+.btn-link {
+  display: block;
+  margin: 14px auto 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  opacity: .75;
+  font-size: 1rem;
+  background: none;
+  border: none;
+}
+.btn-peligro { color: #ff9d9d; }
+.btn-volver {
+  align-self: flex-start;
+  opacity: .8;
+  font-size: 1.05rem;
+  margin-bottom: 6px;
+  background: none; border: none;
+}
+.btn-icono {
+  font-size: 1.4rem;
+  width: 48px; height: 48px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.25);
+}
+.btn-menu-tiza {
+  font-size: 1.1rem;
+  padding: 10px 26px;
+  border: 2px solid #f2f0ea;
+  border-radius: 8px;
+  background: #161616;
+  box-shadow: 0 0 0 3px rgba(255,255,255,.03);
+}
+.fila-botones { display: flex; gap: 10px; margin-top: 10px; }
+.fila-botones .btn { flex: 1; }
+
+/* ============ Inputs ============ */
+.etiqueta-tiza { display: block; font-size: 1.05rem; opacity: .8; margin: 14px 0 4px; }
+.etiqueta-tiza.chica { font-size: .9rem; margin-top: 12px; }
+.etiqueta-tiza.separada { margin-top: 28px; padding-top: 14px; border-top: 1px dashed rgba(255,255,255,.15); }
+.fila-toggle.separada { margin-top: 22px; padding-top: 14px; border-top: 1px dashed rgba(255,255,255,.15); }
+
+.insignia-practica {
+  text-align: center;
+  font-size: .72rem;
+  letter-spacing: 1px;
+  opacity: .8;
+  color: var(--tiza-amarillo, #f2d98a);
+  border: 1px dashed rgba(242,217,138,.5);
+  border-radius: 999px;
+  padding: 3px 10px;
+  width: fit-content;
+  margin: 0 auto 6px;
+}
+#truco-insignia-practica {
+  position: relative;
+  margin-top: max(10px, env(safe-area-inset-top));
+  z-index: 2;
+}
+
+.input-tiza {
+  width: 100%;
+  background: rgba(255,255,255,.05);
+  border: none;
+  border-bottom: 2px dashed rgba(242,240,234,.5);
+  color: #fff;
+  font-size: 1.2rem;
+  padding: 8px 6px;
+  font-family: inherit;
+}
+.input-tiza:focus { outline: none; border-bottom-color: #fff; }
+
+/* ============ Selector de opciones (toggle) ============ */
+.selector-opciones { display: flex; gap: 10px; margin: 6px 0 4px; }
+.opcion-tiza {
+  flex: 1;
+  padding: 12px;
+  font-size: 1.1rem;
+  border: 2px solid rgba(242,240,234,.4);
+  border-radius: 8px;
+  color: #cfcdc6;
+  background: transparent;
+}
+.opcion-tiza.activa {
+  border-color: #fff;
+  color: #fff;
+  background: rgba(255,255,255,.1);
+}
+
+/* ============ Fila con toggle (checkbox) ============ */
+.fila-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 16px 0;
+  font-size: 1rem;
+  opacity: .92;
+}
+.fila-toggle input[type="checkbox"] {
+  width: 42px; height: 24px;
+  accent-color: #f2d98a;
+}
+
+/* ============ Stepper (-, número, +) ============ */
+.stepper {
+  display: flex; align-items: center; gap: 16px;
+  justify-content: center;
+  margin: 8px 0;
+}
+.stepper span { font-size: 1.6rem; min-width: 40px; text-align: center; }
+.stepper .btn-icono { width: 40px; height: 40px; font-size: 1.2rem; }
+
+/* ============ Pantalla inicio ============ */
+.pizarra-inicio { justify-content: flex-start; align-items: stretch; }
+.logo-inicio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 6px 0 26px;
+}
+.logo-fantasma-grande { width: clamp(64px, 20vw, 88px); height: auto; filter: drop-shadow(0 0 10px rgba(255,255,255,.12)); }
+.fila-enlaces {
+  display: flex;
+  justify-content: center;
+  gap: 22px;
+  margin-top: 8px;
+}
+.fila-enlaces .btn-link { margin: 0; }
+.manual-ayuda { text-align: center; opacity: .7; font-size: .9rem; margin: 0 0 12px; }
+.manual-paginas img { cursor: zoom-in; }
+.overlay.overlay-visor { z-index: 70; padding: 0; background: rgba(0,0,0,.96); touch-action: none; overflow: hidden; user-select: none; -webkit-user-select: none; }
+.overlay-visor > img { max-width: 100%; max-height: 100%; object-fit: contain; transform-origin: center; will-change: transform; -webkit-user-drag: none; }
+.visor-cerrar { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px; z-index: 2; font-size: 1.8rem; line-height: 1; }
+.visor-ayuda { position: absolute; bottom: max(14px, env(safe-area-inset-bottom)); left: 0; right: 0; margin: 0; text-align: center; opacity: .55; font-size: .85rem; pointer-events: none; }
+.manual-paginas { display: flex; flex-direction: column; gap: 14px; }
+.manual-paginas img { width: 100%; height: auto; border-radius: 8px; border: 2px solid rgba(242,240,234,.35); display: block; }
+.tarjeta-juego {
+  border: 2px dashed rgba(242,240,234,.35);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 18px;
+}
+.tarjeta-juego h2 { text-align: center; font-size: 1.5rem; }
+.estado-partida { text-align: center; opacity: .75; font-size: .95rem; }
+
+/* ============ Truco: layout de dos lados ============ */
+.pizarra-truco { padding: 0; }
+.btn-volver-flotante {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  left: 10px;
+  z-index: 5;
+  width: 38px;
+  height: 38px;
+  font-size: 1.2rem;
+  background: rgba(0,0,0,.35);
+}
+.truco-zona-superior {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: row;
+  position: relative;
+}
+.linea-divisoria-v {
+  position: absolute;
+  left: 50%; top: 6%; bottom: 4%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: repeating-linear-gradient(180deg, rgba(255,255,255,.55) 0 6px, transparent 6px 11px);
+}
+.lado-truco {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding-top: max(28px, env(safe-area-inset-top));
+  height: 100%;
+  position: relative;
+}
+
+/* ============ Festejo al ganar un chico: champán del lado ganador, mamadera derramando leche del lado perdedor ============ */
+.celebracion-ganador::before {
+  content: '🍾';
+  position: absolute;
+  top: 42%; left: 50%;
+  font-size: clamp(3.4rem, 15vw, 5.6rem);
+  pointer-events: none;
+  z-index: 3;
+  filter: drop-shadow(0 4px 10px rgba(0,0,0,.4));
+  animation: pop-champan 10s ease-out both;
+}
+.celebracion-ganador::after {
+  content: '🎉✨';
+  position: absolute;
+  top: 42%; left: 50%;
+  font-size: clamp(1.5rem, 6vw, 2.2rem);
+  pointer-events: none;
+  z-index: 3;
+  animation: confeti-lateral 1.1s ease-out infinite;
+}
+
+/* Mamadera y gotas de leche dibujadas en CSS (blancas): el emoji 🍼/💧 sale con
+   tinte celeste en varios sistemas (Windows entre ellos), así que en vez de
+   depender de esos emojis se arma la forma a mano con divs, en blanco/crema. */
+.mamadera-anim {
+  position: absolute;
+  top: 42%; left: 50%;
+  pointer-events: none;
+  z-index: 3;
+  animation: mamadera-aparece 10s ease-out both;
+}
+.mamadera-grupo {
+  position: absolute;
+  top: -46px; left: -17px;
+  width: 34px; height: 58px;
+  transform: rotate(100deg);
+}
+.mamadera-cuerpo {
+  position: absolute;
+  top: 12px; left: 0;
+  width: 34px; height: 46px;
+  background: linear-gradient(180deg, #fffdf6 0%, #fffdf6 58%, #efe4c8 58%, #efe4c8 100%);
+  border: 2px solid rgba(255,253,246,.85);
+  border-radius: 10px 10px 16px 16px;
+  box-shadow: 0 0 8px rgba(255,255,255,.35);
+}
+.mamadera-tapa {
+  position: absolute;
+  top: 0; left: 7px;
+  width: 20px; height: 16px;
+  background: #eab98a;
+  border-radius: 50%;
+}
+.gota {
+  position: absolute;
+  width: 9px; height: 12px;
+  background: #fffdf6;
+  border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+  box-shadow: 0 0 5px rgba(255,255,255,.5);
+}
+.gota1 { top: 6px; left: 6px; animation: gota-cae 1.3s ease-in .8s infinite; }
+.gota2 { top: 6px; left: 14px; animation: gota-cae 1.3s ease-in 1.6s infinite; }
+.gota3 { top: 6px; left: -2px; animation: gota-cae 1.3s ease-in 2.4s infinite; }
+
+@keyframes pop-champan {
+  0% { transform: translate(-50%, -10%) scale(.2) rotate(-15deg); opacity: 0; }
+  10% { transform: translate(-50%, -85%) scale(1.15) rotate(8deg); opacity: 1; }
+  18% { transform: translate(-50%, -70%) scale(1) rotate(-4deg); opacity: 1; }
+  90% { transform: translate(-50%, -60%) scale(1) rotate(0deg); opacity: 1; }
+  100% { transform: translate(-50%, -55%) scale(.95) rotate(0deg); opacity: 0; }
+}
+@keyframes confeti-lateral {
+  0% { transform: translate(-160%, -20%) scale(.5) rotate(0deg); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translate(70%, -170%) scale(1.1) rotate(70deg); opacity: 0; }
+}
+@keyframes mamadera-aparece {
+  0% { transform: scale(.4); opacity: 0; }
+  8% { transform: scale(1.08); opacity: 1; }
+  14% { transform: scale(1); opacity: 1; }
+  90% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes gota-cae {
+  0% { transform: translateY(0) scale(.6); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translateY(55px) scale(.8); opacity: 0; }
+}
+.nombre-equipo {
+  font-size: clamp(1.3rem, 6vw, 1.7rem);
+  text-align: center;
+  padding: 4px 10px;
+  max-width: 90%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nombre-equipo.editando {
+  outline: 1px dashed rgba(255,255,255,.6);
+  white-space: normal;
+  overflow: visible;
+}
+.zona-tacto {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+}
+.puntaje-grande {
+  font-size: clamp(4.5rem, 24vw, 7.5rem);
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 0 14px rgba(255,255,255,.18);
+  transition: transform .12s ease;
+}
+.puntaje-grande.animar { animation: pulso-puntaje .28s ease; }
+@keyframes pulso-puntaje {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+.etiqueta-etapa {
+  margin-top: 6px;
+  font-size: 1.1rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  opacity: .6;
+}
+.fila-trofeos {
+  min-height: 34px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: center;
+  padding-bottom: 14px;
+  font-size: 1.5rem;
+  max-width: 90%;
+}
+.fila-trofeos .icono-fantasma { filter: drop-shadow(0 0 3px rgba(255,255,255,.3)); margin: 0 2px; }
+
+.barra-inferior {
+  flex-shrink: 0;
+  height: 74px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 22px;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px dashed rgba(255,255,255,.12);
+}
+
+/* ============ Overlays ============ */
+.overlay {
+  position: fixed; inset: 0;
+  background: rgba(5,5,5,.82);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  padding: 24px;
+}
+.overlay-contenido {
+  background: #161616;
+  border: 2px solid rgba(255,255,255,.25);
+  border-radius: 14px;
+  padding: 22px;
+  width: 100%;
+  max-width: 420px;
+  max-height: 86vh;
+  overflow-y: auto;
+  box-shadow: 0 0 40px rgba(0,0,0,.6);
+}
+.overlay-contenido p { text-align: center; font-size: 1.1rem; }
+.overlay-scroll { text-align: left; }
+
+/* Foto de Pats a pantalla completa cuando pierde un chico: queda por encima del cartel de ganador. */
+.overlay-pats { z-index: 60; padding: 0; background: rgba(0,0,0,.94); }
+.overlay-pats img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+.texto-ganador {
+  font-size: 1.6rem;
+  text-align: center;
+  margin-bottom: 18px;
+}
+
+.codigo-grupo-grande {
+  font-size: 2.2rem !important;
+  letter-spacing: 6px;
+  color: var(--tiza-amarillo);
+  margin: 10px 0 18px !important;
+}
+
+.fila-codigo-grupo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  opacity: .75;
+  font-size: .9rem;
+  margin-bottom: 14px;
+}
+.fila-codigo-grupo strong { letter-spacing: 2px; color: var(--tiza-amarillo); }
+
+/* ============ Menú: filas de opciones ============ */
+.menu-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px dashed rgba(255,255,255,.15);
+  font-size: 1.05rem;
+}
+.menu-fila:last-child { border-bottom: none; }
+.menu-seccion-titulo { opacity: .55; font-size: .9rem; text-transform: uppercase; letter-spacing: 1px; margin: 14px 0 2px; }
+
+/* ============ Podrida ============ */
+.cabecera-podrida { text-align: center; margin-bottom: 10px; }
+.info-ronda { font-size: 1.3rem; }
+
+.tabla-posiciones { margin-bottom: 16px; }
+.fila-jugador {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  margin-bottom: 6px;
+  border-radius: 8px;
+  background: rgba(255,255,255,.04);
+  transition: transform .3s ease;
+}
+.fila-jugador .icono-fantasma,
+.fila-apuesta-jugador .icono-fantasma,
+.fila-resultado-jugador .icono-fantasma,
+.podio-fila .icono-fantasma,
+.chip .icono-fantasma {
+  flex-shrink: 0;
+}
+.fila-jugador .nombre-jugador { flex: 1; font-size: 1.1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fila-jugador .puntaje-jugador { font-size: 1.25rem; min-width: 42px; text-align: right; }
+.fila-jugador .icono-mazo { font-size: 1rem; opacity: .8; }
+.diferencia-puntos {
+  font-size: .95rem;
+  opacity: 0;
+  margin-left: 6px;
+  color: #9be89b;
+}
+.diferencia-puntos.mostrar { opacity: 1; animation: subir-diferencia 1.4s ease forwards; }
+@keyframes subir-diferencia {
+  0% { opacity: 0; transform: translateY(4px); }
+  15% { opacity: 1; transform: translateY(0); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-6px); }
+}
+
+.fila-apuesta-jugador, .fila-resultado-jugador {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+}
+.fila-apuesta-jugador .nombre-jugador,
+.fila-resultado-jugador .nombre-jugador { flex: 1; font-size: 1.05rem; }
+
+.aviso-tiza {
+  background: rgba(255, 216, 115, .12);
+  border: 1px dashed var(--tiza-amarillo);
+  color: var(--tiza-amarillo);
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: .92rem;
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+/* ============ Config podrida: chips de jugadores ============ */
+.lista-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+
+/* ============ Lista ordenable (orden de reparto de la podrida) ============ */
+.lista-orden { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
+.fila-orden-persona {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,.2);
+  background: rgba(255,255,255,.04);
+}
+.numero-orden {
+  min-width: 20px;
+  text-align: center;
+  opacity: .6;
+  font-size: .95rem;
+}
+.btn-orden {
+  width: 32px;
+  height: 32px;
+  font-size: 1rem;
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.25);
+}
+.btn-orden:disabled { opacity: .25; }
+.fila-orden-persona .quitar-chip { opacity: .6; font-size: 1.1rem; padding: 0 4px; }
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.3);
+  font-size: .98rem;
+  background: rgba(255,255,255,.04);
+}
+.chip .quitar-chip { opacity: .6; font-size: 1rem; padding: 0 2px; }
+.fila-agregar-jugador { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.fila-agregar-jugador .input-tiza { flex: 1; }
+
+.paleta-colores { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0 4px; }
+.color-opcion {
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+}
+.color-opcion.seleccionado { border-color: #fff; transform: scale(1.15); }
+.color-opcion.usado { opacity: .25; pointer-events: none; }
+
+/* ============ Podio ============ */
+.podio-fila {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 8px;
+  font-size: 1.15rem;
+}
+.podio-medalla { font-size: 1.4rem; width: 30px; text-align: center; }
+
+/* ============ Historial ============ */
+.item-historial {
+  border: 1px dashed rgba(255,255,255,.25);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+.item-historial .fecha-historial { opacity: .6; font-size: .85rem; margin-bottom: 4px; }
+.item-historial .resultado-historial { font-size: 1.05rem; }
+.stats-jugador-fila {
+  display: flex;
+  justify-content: space-between;
+  padding: 7px 0;
+  border-bottom: 1px dashed rgba(255,255,255,.12);
+  font-size: .95rem;
+}
+.stats-titulo { margin-top: 18px; }
+
+/* ============ Personas ============ */
+.tarjeta-persona {
+  border: 1px dashed rgba(255,255,255,.25);
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+.tarjeta-persona-cabecera { display: flex; align-items: center; gap: 10px; }
+.tarjeta-persona-stats { margin-top: 8px; }
+.stat-persona-fila {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  font-size: .92rem;
+}
+.etiqueta-stat { opacity: .6; min-width: 60px; }
+.diferencia-positiva { color: #9be89b; }
+.diferencia-negativa { color: #ff9d9d; }
+.btn-detalle-persona { margin: 6px 0 0; }
+.detalle-titulo { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 14px; font-size: 1.5rem; }
+.overlay-detalle .selector-opciones { margin-bottom: 8px; }
+.detalle-fila { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px dashed rgba(255,255,255,.14); font-size: 1rem; }
+.detalle-rival { display: flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.detalle-resultado { white-space: nowrap; font-size: .95rem; }
+.detalle-total { font-size: 1.1rem; border-bottom: 2px solid rgba(255,255,255,.3); }
+.overlay-contenido p.detalle-nota { font-size: .82rem; opacity: .55; margin-top: 12px; }
+.fila-papa-de { color: #ffd873; border-top: 1px dashed rgba(255,216,115,.35); margin-top: 4px; padding-top: 8px; }
+
+/* ============ Candado ============ */
+.overlay-candado {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.94);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+}
+.candado-icono { font-size: 3rem; }
+.candado-ayuda { opacity: .55; font-size: .9rem; }
+
+/* ============ Toast ============ */
+.toast {
+  position: fixed;
+  left: 50%; bottom: 30px;
+  transform: translateX(-50%);
+  background: #222;
+  border: 1px solid rgba(255,255,255,.3);
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: .95rem;
+  z-index: 200;
+  transition: opacity .3s ease;
+}
+
+/* ============ Reordenamiento animado (FLIP) ============ */
+.fila-jugador.moviendo { transition: transform .35s ease; }
+
+/* ============ Recap anual ============ */
+.boton-recap {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  width: 100%; margin: 0 0 16px; padding: 14px;
+  font-size: 1.35rem; color: #fff;
+  background: #431321; border: 2px solid var(--tiza-amarillo); border-radius: 10px;
+}
+.boton-recap[hidden] { display: none; }
+.boton-recap:active { transform: scale(.98); }
+.recap {
+  --rc-color: var(--tiza-amarillo);
+  position: fixed; inset: 0; z-index: 150;
+  display: flex; flex-direction: column;
+  padding: calc(10px + env(safe-area-inset-top)) 0 env(safe-area-inset-bottom);
+  background: radial-gradient(ellipse at 50% 0%, #43132199 0%, transparent 60%), #151414;
+  touch-action: manipulation;
+}
+.rc-progreso { display: flex; gap: 4px; padding: 0 12px; }
+.rc-progreso span { flex: 1; height: 3px; border-radius: 2px; background: rgba(245,243,239,.25); overflow: hidden; }
+.rc-progreso i { display: block; height: 100%; background: #f5f3ef; }
+.rc-barra-sup { display: flex; justify-content: space-between; padding: 6px 8px 0; }
+.rc-barra-sup button { min-width: 48px; min-height: 44px; padding: 0 12px; font-size: 1.15rem; }
+.rc-contenido { flex: 1; min-height: 0; overflow-y: auto; display: flex; padding: 0 28px 28px; }
+/* El video de YouTube tiene que quedar a la vista y medir 200 px o más */
+.rc-video { flex: none; height: 200px; background: #000; }
+.rc-video[hidden] { display: none; }
+.rc-video iframe { display: block; width: 100%; height: 200px; border: 0; }
+.rc-lamina { margin: auto; width: 100%; max-width: 440px; }
+.rc-lamina > * { animation: rc-entra .5s cubic-bezier(.2,.8,.3,1) both; }
+@keyframes rc-entra { from { opacity: 0; transform: translateY(22px); } }
+.rc-texto { font-size: 1.3rem; line-height: 1.35; margin: 0 0 14px; }
+.rc-titulo { font-size: 2.1rem; line-height: 1.1; font-weight: 400; margin: 0 0 18px; }
+.rc-numero { font-size: clamp(7rem, 38vw, 11rem); line-height: .95; margin: 0 0 8px; color: var(--rc-color); font-variant-numeric: tabular-nums; }
+.rc-nombre { font-size: clamp(2.6rem, 13vw, 3.8rem); line-height: 1; margin: 0 0 18px; color: var(--rc-color); overflow-wrap: anywhere; }
+.rc-fantasma { margin: 0 0 18px; }
+.rc-ranking { list-style: none; margin: 0 0 18px; padding: 0; }
+.rc-ranking li { margin: 0 0 14px; }
+.rc-fila { display: flex; justify-content: space-between; gap: 12px; font-size: 1.35rem; }
+.rc-fila-valor { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rc-barra { height: 10px; margin-top: 4px; }
+.rc-barra i { display: block; height: 100%; border-radius: 5px 3px 6px 4px; background: var(--rc-color); transform-origin: left; animation: rc-crece .9s .4s cubic-bezier(.2,.8,.3,1) both; }
+@keyframes rc-crece { from { transform: scaleX(0); } }
+.rc-dato { padding: 12px 0; border-top: 2px solid rgba(245,243,239,.2); }
+.rc-rotulo, .rc-valor, .rc-nota { display: block; }
+.rc-rotulo, .rc-nota { font-size: 1.1rem; color: #cfccc4; }
+.rc-valor { font-size: 1.9rem; line-height: 1.15; color: var(--rc-color); overflow-wrap: anywhere; }
+.rc-valor::first-letter { text-transform: uppercase; }
+.rc-meses { display: grid; grid-template-columns: repeat(12, 1fr); gap: 5px; height: clamp(70px, 14vh, 130px); margin: 0 0 14px; }
+.rc-meses div { display: flex; flex-direction: column; justify-content: flex-end; text-align: center; height: 100%; min-height: 0; }
+.rc-meses i { display: block; border-radius: 3px 4px 0 0; background: rgba(245,243,239,.4); }
+.rc-meses .top i { background: var(--rc-color); }
+.rc-elegir { display: flex; flex-wrap: wrap; gap: 10px; }
+.rc-elegir button, .rc-botones button { min-height: 48px; padding: 8px 18px; font-size: 1.25rem; border: 2px solid #f2f0ea; border-radius: 10px; }
+.rc-elegir .activa { background: rgba(126,200,255,.2); border-color: var(--rc-color); }
+.rc-resumen .rc-dato { padding: 7px 0; display: flex; justify-content: space-between; align-items: baseline; gap: 14px; }
+.rc-resumen .rc-valor { font-size: 1.3rem; text-align: right; }
+.rc-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+.rc-botones .principal { grid-column: 1 / -1; background: var(--tiza-amarillo); border-color: var(--tiza-amarillo); color: #1b1717; }
+.rc-carta { width: 168px; height: 252px; margin: 0 0 20px; padding: 10px 14px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; background: #f7f3e8; color: #1b1717; border-radius: 12px; box-shadow: inset 0 0 0 5px #f7f3e8, inset 0 0 0 7px #431321, 0 12px 26px rgba(0,0,0,.5); }
+.rc-carta b { font-size: 2.2rem; line-height: 1; font-weight: 400; align-self: flex-start; }
+.rc-carta b:last-child { align-self: flex-end; transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .rc-lamina > *, .rc-barra i { animation: none; } }
+
+[hidden]{display:none!important}#entrar{display:grid;gap:12px}</style></head><body>
+<div id="app"><section class="pantalla" id="pantalla-inicio"><div class="marco-madera"><div class="pizarra pizarra-inicio"><div class="pizarra-interior-scroll"><div class="logo-inicio"><svg class="icono-fantasma logo-fantasma-grande" viewBox="0 0 241.4 284.2" fill="none" stroke="#f5f3ef" stroke-width="9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+              <path d="M218.62,103.35 C221.88,102.85 224.90,102.55 227.81,101.82 C228.89,101.55 230.29,100.37 230.51,99.38 C230.85,97.87 230.91,95.88 228.48,95.38 C227.42,95.17 221.08,91.06 218.81,90.89 C212.43,90.40 196.00,90.65 194.61,91.39 C188.25,94.78 181.62,97.40 174.74,99.50 C172.60,100.16 171.79,99.38 171.90,97.50 C172.05,95.04 172.46,92.60 172.86,90.16 C173.82,84.40 175.34,78.68 175.70,72.89 C176.06,66.97 176.22,60.76 174.82,55.09 C173.33,49.02 170.22,43.26 167.21,37.69 C165.42,34.39 162.51,31.69 160.01,28.79 C154.31,22.20 146.73,18.20 138.86,15.29 C133.18,13.20 127.06,11.58 120.65,12.16 C111.95,12.95 102.91,10.53 94.57,14.71 C90.68,16.66 86.72,18.66 83.27,21.28 C78.75,24.70 75.14,29.04 71.90,33.82 C67.31,40.57 64.23,47.82 62.52,55.70 C61.86,58.70 60.67,80.73 62.57,88.54 C63.11,90.75 63.88,92.91 64.74,95.75 C58.14,92.89 30.44,88.74 23.14,93.09 C19.78,95.08 16.07,96.50 13.02,99.10 C10.96,100.85 10.53,103.24 11.29,105.38 C11.58,106.22 14.17,106.46 15.74,106.58 C18.32,106.77 20.93,106.63 23.48,106.63 C20.81,112.01 19.04,117.29 20.16,123.02 C20.97,127.20 24.77,128.07 28.02,125.08 C30.28,123.01 33.56,123.44 35.61,126.06 C35.78,126.28 36.03,126.43 36.24,126.62 C38.60,128.80 41.31,130.71 43.21,133.23 C45.55,136.35 47.40,139.88 49.11,143.41 C50.82,146.93 52.92,150.56 53.41,154.33 C54.41,162.12 54.53,170.03 54.88,177.90 C55.14,183.65 55.18,189.42 55.37,195.19 C55.59,202.19 61.08,210.35 63.53,212.73 C65.97,215.11 75.14,220.91 75.14,220.91 S77.70,199.19 79.28,197.21 C80.24,196.01 83.41,195.41 83.41,195.41 S87.46,196.27 88.09,197.91 C90.02,202.91 92.04,207.89 93.53,213.03 C95.87,221.11 98.57,228.87 102.74,236.35 C105.47,241.26 117.56,252.27 119.90,254.42 C122.33,256.65 128.48,259.36 128.48,259.36 S127.82,253.02 127.75,252.43 C127.47,250.02 127.23,247.60 127.22,245.17 C127.21,243.44 128.53,239.71 128.53,239.71 S138.40,267.46 139.31,268.85 C140.19,270.84 147.42,273.71 147.42,273.71 S147.75,270.23 147.08,268.88 C144.21,263.14 146.63,257.70 148.40,252.65 C150.72,246.04 155.21,240.17 157.32,233.52 C159.48,226.70 164.05,220.54 163.75,212.97 C163.73,212.58 163.77,211.94 163.86,211.56 C164.47,208.95 166.70,198.58 166.70,198.58 S167.44,208.65 167.32,212.28 C167.25,214.60 168.60,215.02 170.20,214.37 C171.61,213.81 173.08,212.82 173.93,211.60 C175.28,209.65 176.04,207.29 177.23,205.20 C179.31,201.53 182.03,198.13 183.57,194.26 C185.23,190.08 186.24,185.53 186.83,181.05 C187.93,172.78 188.52,164.44 189.32,156.12 C189.51,154.22 191.85,145.60 192.29,143.06 C193.78,134.43 197.88,127.51 205.38,122.88 C207.26,121.73 209.71,121.52 211.62,120.40 C213.45,119.33 214.72,118.93 216.43,120.61 C218.84,122.99 223.34,121.80 223.88,118.67 C224.14,117.13 224.14,115.33 223.58,113.91 C222.24,110.51 220.50,107.27 218.62,103.35 Z"/>
+              <path d="M110.79,57.75 C110.41,67.89 107.08,76.60 98.80,83.01 C95.48,85.58 89.42,84.81 86.61,81.66 C81.29,75.72 80.62,68.73 82.23,61.52 C83.22,57.08 85.11,52.75 87.18,48.67 C89.49,44.09 96.43,40.80 100.38,41.78 C106.61,43.32 110.48,48.23 110.79,55.01 C110.83,55.92 110.79,56.84 110.79,57.75 Z"/>
+              <path d="M138.59,44.49 C129.52,39.51 121.88,42.90 120.84,51.75 C119.51,63.02 124.36,72.54 132.66,80.00 C136.06,83.05 140.51,83.74 144.78,81.09 C149.86,77.94 151.35,72.96 151.56,68.52 C151.54,59.31 145.79,48.44 138.59,44.49 Z"/>
+            </svg><h1 class="titulo-app">Anotador <span class="titulo-vdk">VDK</span></h1></div>
+<button class="boton-recap" id="boton-recap" data-accion="abrir-recap" hidden><span></span></button>
+<form id="entrar" hidden><label for="codigo" style="text-align:center;font-size:1.1rem">Escrib&iacute; el c&oacute;digo del grupo para ver el recap con los partidos reales.</label><input class="input-tiza" id="codigo" maxlength="6" autocomplete="off" style="text-align:center;text-transform:uppercase;letter-spacing:4px;font-size:1.25rem"><button class="btn btn-tiza btn-grande">Entrar</button></form>
+<p id="estado" style="text-align:center;margin-top:14px"></p></div></div></div></section><div class="overlay oculta" id="overlay-recap">
+    <div class="overlay-contenido" style="text-align:center">
+      <div id="recap-aviso-fantasma"></div>
+      <h2 id="recap-aviso-titulo" style="margin:12px 0 6px"></h2>
+      <p>Mir&aacute; c&oacute;mo les fue a todos y c&oacute;mo te fue a vos.</p>
+      <button class="btn btn-tiza btn-grande" data-accion="abrir-recap">Verlo ahora</button>
+      <button class="btn btn-tiza-outline btn-grande" data-accion="recap-despues" style="margin-top:10px">M&aacute;s tarde</button>
+    </div>
+  </div>
+
+  <div class="toast oculta" id="toast"></div></div>
+<script type="module">// ../../../../../../home/claude/anotador-vdk/js/storage.js
+var PREFIJO = "anotador-prueba.";
+function leer(clave, porDefecto) {
+  try {
+    const crudo = localStorage.getItem(PREFIJO + clave);
+    if (crudo === null) return porDefecto;
+    return JSON.parse(crudo);
+  } catch (err) {
+    console.warn("No se pudo leer", clave, err);
+    return porDefecto;
+  }
+}
+function escribir(clave, valor) {
+  try {
+    if (valor === void 0 || valor === null) {
+      localStorage.removeItem(PREFIJO + clave);
+    } else {
+      localStorage.setItem(PREFIJO + clave, JSON.stringify(valor));
+    }
+  } catch (err) {
+    console.warn("No se pudo guardar", clave, err);
+  }
+}
+var storage = {
+  // Partida de truco en curso (o null si no hay ninguna)
+  getTruco: () => leer("truco", null),
+  setTruco: (estado) => escribir("truco", estado),
+  // Partida de podrida en curso (o null si no hay ninguna)
+  getPodrida: () => leer("podrida", null),
+  setPodrida: (estado) => escribir("podrida", estado),
+  // Personas guardadas, compartidas entre truco y podrida: [{id, nombre, color}]
+  getPersonas: () => leer("personas", []),
+  setPersonas: (lista2) => escribir("personas", lista2),
+  // Historial de partidas terminadas (truco y podrida mezclados, más nuevas primero)
+  getHistorial: () => leer("historial", []),
+  setHistorial: (lista2) => escribir("historial", lista2),
+  // Configuración global: { pantallaEncendida }
+  getConfig: () => leer("config", { pantallaEncendida: false }),
+  setConfig: (config) => escribir("config", config),
+  // Código del grupo compartido (null si todavía no se creó/unió a ninguno)
+  getCodigoGrupo: () => leer("codigoGrupo", null),
+  setCodigoGrupo: (codigo2) => escribir("codigoGrupo", codigo2),
+  // Quién soy en el recap anual (clave del nombre), para dejarlo marcado
+  getRecapPersona: () => leer("recapPersona", null),
+  setRecapPersona: (clave) => escribir("recapPersona", clave),
+  // Último año cuyo recap ya se ofreció en este celular (para no repetir la invitación)
+  getRecapVisto: () => leer("recapVisto", null),
+  setRecapVisto: (anio) => escribir("recapVisto", anio),
+  // Id de este celular en la lista de dispositivos con avisos push (null si no activó)
+  getDispositivoAvisosId: () => leer("dispositivoAvisosId", null),
+  setDispositivoAvisosId: (id) => escribir("dispositivoAvisosId", id),
+  // Avisos de partidas que no se pudieron mandar por falta de señal
+  getAvisosPendientes: () => leer("avisosPendientes", []),
+  setAvisosPendientes: (lista2) => escribir("avisosPendientes", lista2)
+};
+
+// ../../../../../../home/claude/anotador-vdk/js/nube.js
+import {
+  initializeApp
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {
+  initializeFirestore,
+  persistentLocalCache,
+  collection,
+  doc,
+  onSnapshot,
+  query,
+  orderBy,
+  serverTimestamp,
+  getDocs
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+// ../../../../../../home/claude/anotador-vdk/js/nombres.js
+function claveNombre(nombre2) {
+  return String(nombre2 || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+// ../../../../../../home/claude/anotador-vdk/js/nube.js
+var firebaseConfig = {
+  apiKey: "AIzaSyDBuH3-ZBlSke_3mu859rcj2bpR-xgBohY",
+  authDomain: "anotador-vdk.firebaseapp.com",
+  projectId: "anotador-vdk",
+  storageBucket: "anotador-vdk.firebasestorage.app",
+  messagingSenderId: "865563537064",
+  appId: "1:865563537064:web:6a1f588cd9903ead179c9d"
+};
+var app = initializeApp(firebaseConfig);
+var db = initializeFirestore(app, {});
+var deleteDoc = async () => {
+};
+var quitarListenerHistorial = null;
+var quitarListenerPersonas = null;
+var cacheHistorial = [];
+var cachePersonas = [];
+var callbacksHistorial = [];
+var callbacksPersonas = [];
+function grupoActivo() {
+  return storage.getCodigoGrupo();
+}
+function refHistorial(codigo2) {
+  return collection(db, "grupos", codigo2, "historial");
+}
+function refPersonas(codigo2) {
+  return collection(db, "grupos", codigo2, "personas");
+}
+function iniciarListeners() {
+  const codigo2 = grupoActivo();
+  if (!codigo2) return;
+  if (quitarListenerHistorial) quitarListenerHistorial();
+  if (quitarListenerPersonas) quitarListenerPersonas();
+  const qHistorial = query(refHistorial(codigo2), orderBy("fecha", "desc"));
+  quitarListenerHistorial = onSnapshot(qHistorial, (snap) => {
+    cacheHistorial = snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }));
+    callbacksHistorial.forEach((cb) => cb(cacheHistorial));
+  }, (err) => console.warn("Error escuchando el historial del grupo", err));
+  quitarListenerPersonas = onSnapshot(refPersonas(codigo2), (snap) => {
+    const todas = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    const porNombre = /* @__PURE__ */ new Map();
+    cachePersonas = [];
+    [...todas].sort((a, b) => a.id < b.id ? -1 : 1).forEach((p) => {
+      const clave = claveNombre(p.nombre);
+      if (!porNombre.has(clave)) {
+        porNombre.set(clave, p);
+        cachePersonas.push(p);
+        return;
+      }
+      if (!snap.metadata.fromCache) deleteDoc(doc(db, "grupos", codigo2, "personas", p.id)).catch(() => {
+      });
+    });
+    callbacksPersonas.forEach((cb) => cb(cachePersonas));
+  }, (err) => console.warn("Error escuchando las personas del grupo", err));
+}
+function detenerListeners() {
+  if (quitarListenerHistorial) {
+    quitarListenerHistorial();
+    quitarListenerHistorial = null;
+  }
+  if (quitarListenerPersonas) {
+    quitarListenerPersonas();
+    quitarListenerPersonas = null;
+  }
+  cacheHistorial = [];
+  cachePersonas = [];
+  callbacksHistorial.forEach((cb) => cb(cacheHistorial));
+  callbacksPersonas.forEach((cb) => cb(cachePersonas));
+}
+function onHistorialCambia(cb) {
+  callbacksHistorial.push(cb);
+  cb(cacheHistorial);
+}
+function obtenerHistorial() {
+  return cacheHistorial;
+}
+function obtenerPersonas() {
+  return cachePersonas;
+}
+
+// ../../../../../../home/claude/anotador-vdk/js/ui.js
+var VIEWBOX_FANTASMA = "0 0 241.4 284.2";
+var PATH_CUERPO_FANTASMA = "M218.62,103.35 C221.88,102.85 224.90,102.55 227.81,101.82 C228.89,101.55 230.29,100.37 230.51,99.38 C230.85,97.87 230.91,95.88 228.48,95.38 C227.42,95.17 221.08,91.06 218.81,90.89 C212.43,90.40 196.00,90.65 194.61,91.39 C188.25,94.78 181.62,97.40 174.74,99.50 C172.60,100.16 171.79,99.38 171.90,97.50 C172.05,95.04 172.46,92.60 172.86,90.16 C173.82,84.40 175.34,78.68 175.70,72.89 C176.06,66.97 176.22,60.76 174.82,55.09 C173.33,49.02 170.22,43.26 167.21,37.69 C165.42,34.39 162.51,31.69 160.01,28.79 C154.31,22.20 146.73,18.20 138.86,15.29 C133.18,13.20 127.06,11.58 120.65,12.16 C111.95,12.95 102.91,10.53 94.57,14.71 C90.68,16.66 86.72,18.66 83.27,21.28 C78.75,24.70 75.14,29.04 71.90,33.82 C67.31,40.57 64.23,47.82 62.52,55.70 C61.86,58.70 60.67,80.73 62.57,88.54 C63.11,90.75 63.88,92.91 64.74,95.75 C58.14,92.89 30.44,88.74 23.14,93.09 C19.78,95.08 16.07,96.50 13.02,99.10 C10.96,100.85 10.53,103.24 11.29,105.38 C11.58,106.22 14.17,106.46 15.74,106.58 C18.32,106.77 20.93,106.63 23.48,106.63 C20.81,112.01 19.04,117.29 20.16,123.02 C20.97,127.20 24.77,128.07 28.02,125.08 C30.28,123.01 33.56,123.44 35.61,126.06 C35.78,126.28 36.03,126.43 36.24,126.62 C38.60,128.80 41.31,130.71 43.21,133.23 C45.55,136.35 47.40,139.88 49.11,143.41 C50.82,146.93 52.92,150.56 53.41,154.33 C54.41,162.12 54.53,170.03 54.88,177.90 C55.14,183.65 55.18,189.42 55.37,195.19 C55.59,202.19 61.08,210.35 63.53,212.73 C65.97,215.11 75.14,220.91 75.14,220.91 S77.70,199.19 79.28,197.21 C80.24,196.01 83.41,195.41 83.41,195.41 S87.46,196.27 88.09,197.91 C90.02,202.91 92.04,207.89 93.53,213.03 C95.87,221.11 98.57,228.87 102.74,236.35 C105.47,241.26 117.56,252.27 119.90,254.42 C122.33,256.65 128.48,259.36 128.48,259.36 S127.82,253.02 127.75,252.43 C127.47,250.02 127.23,247.60 127.22,245.17 C127.21,243.44 128.53,239.71 128.53,239.71 S138.40,267.46 139.31,268.85 C140.19,270.84 147.42,273.71 147.42,273.71 S147.75,270.23 147.08,268.88 C144.21,263.14 146.63,257.70 148.40,252.65 C150.72,246.04 155.21,240.17 157.32,233.52 C159.48,226.70 164.05,220.54 163.75,212.97 C163.73,212.58 163.77,211.94 163.86,211.56 C164.47,208.95 166.70,198.58 166.70,198.58 S167.44,208.65 167.32,212.28 C167.25,214.60 168.60,215.02 170.20,214.37 C171.61,213.81 173.08,212.82 173.93,211.60 C175.28,209.65 176.04,207.29 177.23,205.20 C179.31,201.53 182.03,198.13 183.57,194.26 C185.23,190.08 186.24,185.53 186.83,181.05 C187.93,172.78 188.52,164.44 189.32,156.12 C189.51,154.22 191.85,145.60 192.29,143.06 C193.78,134.43 197.88,127.51 205.38,122.88 C207.26,121.73 209.71,121.52 211.62,120.40 C213.45,119.33 214.72,118.93 216.43,120.61 C218.84,122.99 223.34,121.80 223.88,118.67 C224.14,117.13 224.14,115.33 223.58,113.91 C222.24,110.51 220.50,107.27 218.62,103.35 Z";
+var PATH_OJO_A_FANTASMA = "M110.79,57.75 C110.41,67.89 107.08,76.60 98.80,83.01 C95.48,85.58 89.42,84.81 86.61,81.66 C81.29,75.72 80.62,68.73 82.23,61.52 C83.22,57.08 85.11,52.75 87.18,48.67 C89.49,44.09 96.43,40.80 100.38,41.78 C106.61,43.32 110.48,48.23 110.79,55.01 C110.83,55.92 110.79,56.84 110.79,57.75 Z";
+var PATH_OJO_B_FANTASMA = "M138.59,44.49 C129.52,39.51 121.88,42.90 120.84,51.75 C119.51,63.02 124.36,72.54 132.66,80.00 C136.06,83.05 140.51,83.74 144.78,81.09 C149.86,77.94 151.35,72.96 151.56,68.52 C151.54,59.31 145.79,48.44 138.59,44.49 Z";
+function svgFantasma(color = "currentColor", tamano = 24) {
+  const alto = Math.round(tamano * 284.2 / 241.4);
+  const brillo = color === "currentColor" ? "" : ` style="filter:drop-shadow(0 0 3px ${color})"`;
+  return `<svg class="icono-fantasma" width="${tamano}" height="${alto}" viewBox="${VIEWBOX_FANTASMA}" fill="none" stroke="${color}" stroke-width="15" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"${brillo}><path d="${PATH_CUERPO_FANTASMA}"/><path d="${PATH_OJO_A_FANTASMA}"/><path d="${PATH_OJO_B_FANTASMA}"/></svg>`;
+}
+function abrirOverlay(id) {
+  document.getElementById(id).classList.remove("oculta");
+}
+function cerrarOverlay(id) {
+  document.getElementById(id).classList.add("oculta");
+}
+var toastTimer = null;
+function toast(mensaje, duracion = 2200) {
+  const el2 = document.getElementById("toast");
+  el2.textContent = mensaje;
+  el2.classList.remove("oculta");
+  el2.style.opacity = "1";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    el2.style.opacity = "0";
+    setTimeout(() => el2.classList.add("oculta"), 300);
+  }, duracion);
+}
+var wakeLock = {
+  centinela: null,
+  soportado: "wakeLock" in navigator,
+  async activar() {
+    if (!this.soportado) return false;
+    try {
+      this.centinela = await navigator.wakeLock.request("screen");
+      this.centinela.addEventListener("release", () => {
+        this.centinela = null;
+      });
+      return true;
+    } catch (e) {
+      return false;
+    }
+  },
+  async liberar() {
+    if (this.centinela) {
+      try {
+        await this.centinela.release();
+      } catch (e) {
+      }
+      this.centinela = null;
+    }
+  },
+  activo() {
+    return this.centinela !== null;
+  }
+};
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && wakeLock.soportado && wakeLock._deberiaEstarActivo) {
+    wakeLock.activar();
+  }
+});
+
+// ../../../../../../home/claude/anotador-vdk/js/recap-musica.js
+var ctx = null;
+var salida = null;
+var reloj = null;
+var paso = 0;
+var proximo = 0;
+var ruido = null;
+var TEMPO = 104;
+var SEMI = 60 / TEMPO / 4;
+var ACORDES = [[45, [57, 60, 64]], [41, [57, 60, 65]], [48, [55, 60, 64]], [43, [55, 59, 62]]];
+var MELODIA = [
+  76,
+  0,
+  0,
+  74,
+  0,
+  0,
+  72,
+  0,
+  0,
+  0,
+  74,
+  0,
+  72,
+  0,
+  69,
+  0,
+  72,
+  0,
+  0,
+  69,
+  0,
+  0,
+  65,
+  0,
+  0,
+  0,
+  69,
+  0,
+  72,
+  0,
+  0,
+  0,
+  76,
+  0,
+  0,
+  79,
+  0,
+  0,
+  76,
+  0,
+  0,
+  0,
+  74,
+  0,
+  72,
+  0,
+  74,
+  0,
+  71,
+  0,
+  0,
+  74,
+  0,
+  0,
+  71,
+  0,
+  0,
+  0,
+  67,
+  0,
+  69,
+  0,
+  71,
+  0
+];
+var CLAVE = [0, 3, 6, 10, 12];
+var PIANO = [0, 3, 8, 11];
+var hz = (m) => 440 * 2 ** ((m - 69) / 12);
+function nota(frec, t, dur, vol, tipo, caida) {
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = tipo;
+  o.frequency.setValueAtTime(frec, t);
+  if (caida) o.frequency.exponentialRampToValueAtTime(caida, t + dur);
+  g.gain.setValueAtTime(1e-4, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 6e-3);
+  g.gain.exponentialRampToValueAtTime(1e-4, t + dur);
+  o.connect(g).connect(salida);
+  o.start(t);
+  o.stop(t + dur + 0.03);
+}
+function golpe(t, frec, vol, dur) {
+  const s = ctx.createBufferSource();
+  s.buffer = ruido;
+  const f = ctx.createBiquadFilter();
+  f.type = "bandpass";
+  f.frequency.value = frec;
+  f.Q.value = 1.4;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(1e-4, t + dur);
+  s.connect(f).connect(g).connect(salida);
+  s.start(t);
+  s.stop(t + dur);
+}
+function tocar(n, t) {
+  const s = n % 16;
+  const [raiz2, acorde] = ACORDES[Math.floor(n / 16) % 4];
+  if (CLAVE.includes(s)) nota(1900, t, 0.05, 0.1, "square");
+  if (s % 4 !== 0) {
+    nota(330, t, 0.09, s % 4 === 2 ? 0.16 : 0.1, "triangle", 250);
+    golpe(t, 1400, 0.1, 0.04);
+  }
+  if (PIANO.includes(s)) nota(125, t, 0.24, 0.55, "sine", 62);
+  if (s === 14 || s === 15 || s === 7) nota(215, t, 0.13, 0.22, "triangle", 150);
+  if (s === 0 || s === 6 || s === 10) nota(hz(raiz2), t, 0.32, 0.3, "triangle");
+  if (s === 3 || s === 10) acorde.forEach((m2) => nota(hz(m2), t, 0.3, 0.055, "sawtooth"));
+  const m = n >= 64 ? MELODIA[n % 64] : 0;
+  if (m) nota(hz(m), t, 0.42, 0.13, "triangle");
+}
+function agendar() {
+  while (proximo < ctx.currentTime + 0.25) {
+    tocar(paso, proximo);
+    proximo += SEMI;
+    paso += 1;
+  }
+}
+function preparar() {
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!Audio) return;
+  if (!ctx) {
+    ctx = new Audio();
+    const comp = ctx.createDynamicsCompressor();
+    salida = ctx.createGain();
+    const filtro = ctx.createBiquadFilter();
+    filtro.type = "lowpass";
+    filtro.frequency.value = 5200;
+    salida.connect(filtro).connect(comp).connect(ctx.destination);
+    ruido = ctx.createBuffer(1, ctx.sampleRate / 4, ctx.sampleRate);
+    const d = ruido.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  ctx.resume();
+}
+function iniciar() {
+  if (reloj) return;
+  preparar();
+  if (!ctx) return;
+  salida.gain.cancelScheduledValues(ctx.currentTime);
+  salida.gain.setValueAtTime(0.6, ctx.currentTime);
+  paso = 0;
+  proximo = ctx.currentTime + 0.08;
+  reloj = setInterval(agendar, 60);
+}
+function detener() {
+  if (!reloj) return;
+  clearInterval(reloj);
+  reloj = null;
+  salida.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
+}
+
+// ../../../../../../home/claude/anotador-vdk/js/recap-cancion.js
+var VIDEO = "dX3k_QDnzHE";
+var DESDE = 0;
+var ESPERA = 3500;
+var api = null;
+var reproductor = null;
+var caja = null;
+var timer = null;
+var activa = false;
+var sonando = false;
+function precargar() {
+  if (api) return api;
+  api = new Promise((listo, fallo) => {
+    if (window.YT && window.YT.Player) {
+      listo();
+      return;
+    }
+    window.onYouTubeIframeAPIReady = listo;
+    const s = document.createElement("script");
+    s.src = "https://www.youtube.com/iframe_api";
+    s.onerror = () => {
+      s.remove();
+      api = null;
+      fallo(new Error("sin YouTube"));
+    };
+    document.head.appendChild(s);
+  });
+  api.catch(() => {
+  });
+  return api;
+}
+function respaldo() {
+  if (activa && !sonando) iniciar();
+}
+function descartarVideo() {
+  if (caja) caja.hidden = true;
+  reproductor = null;
+  sonando = false;
+  respaldo();
+}
+function iniciar2(contenedor) {
+  activa = true;
+  preparar();
+  clearTimeout(timer);
+  timer = setTimeout(respaldo, ESPERA);
+  if (reproductor) {
+    if (reproductor.playVideo) reproductor.playVideo();
+    return;
+  }
+  caja = contenedor;
+  precargar().then(() => {
+    if (!caja || !caja.isConnected || reproductor) return;
+    const lugar = document.createElement("div");
+    caja.replaceChildren(lugar);
+    caja.hidden = false;
+    reproductor = new window.YT.Player(lugar, {
+      width: "100%",
+      height: "200",
+      videoId: VIDEO,
+      playerVars: { autoplay: 1, playsinline: 1, start: DESDE, rel: 0 },
+      events: {
+        onReady: (e) => {
+          if (activa) e.target.playVideo();
+        },
+        onStateChange: (e) => {
+          sonando = e.data === window.YT.PlayerState.PLAYING;
+          if (sonando) {
+            clearTimeout(timer);
+            detener();
+          }
+        },
+        onError: descartarVideo
+      }
+    });
+  }).catch(descartarVideo);
+}
+function detener2() {
+  activa = false;
+  sonando = false;
+  clearTimeout(timer);
+  detener();
+  if (reproductor && reproductor.pauseVideo) reproductor.pauseVideo();
+}
+function cerrar() {
+  detener2();
+  if (reproductor && reproductor.destroy) reproductor.destroy();
+  reproductor = null;
+  caja = null;
+}
+
+// ../../../../../../home/claude/anotador-vdk/js/historial.js
+function compartirCanvas(canvas, nombreArchivo) {
+  canvas.toBlob(async (blob) => {
+    if (!blob) return;
+    const archivo = new File([blob], nombreArchivo, { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
+      try {
+        await navigator.share({ files: [archivo], title: "Anotador" });
+        return;
+      } catch (e) {
+      }
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = nombreArchivo;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    toast("Imagen descargada");
+  }, "image/png");
+}
+
+// ../../../../../../home/claude/anotador-vdk/js/recap-datos.js
+var MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "setiembre", "octubre", "noviembre", "diciembre"];
+var DIAS = ["domingo", "lunes", "martes", "mi\xE9rcoles", "jueves", "viernes", "s\xE1bado"];
+function aFecha(ts) {
+  if (!ts) return /* @__PURE__ */ new Date();
+  return typeof ts.toDate === "function" ? ts.toDate() : new Date(ts);
+}
+var pct = (g, j) => j ? Math.round(g / j * 100) : 0;
+var sumar = (obj, k) => {
+  obj[k] = (obj[k] || 0) + 1;
+};
+var mayor = (obj) => Object.entries(obj).sort((a, b) => b[1] - a[1])[0] || null;
+function anioDelRecap(hoy = new Date(2026, 11, 31)) {
+  if (hoy.getMonth() === 11 && hoy.getDate() === 31) return hoy.getFullYear();
+  if (hoy.getMonth() <= 1) return hoy.getFullYear() - 1;
+  return null;
+}
+var NO_CUENTA = 0;
+var DUDOSO = 1;
+var SEGURO = 2;
+var SIN_DATO = 3 * 60;
+function minutosDe(i, chicos) {
+  const c = chicos[i];
+  if (typeof c.duracionSeg === "number") return c.duracionSeg / 60;
+  const claves = (x) => [...x.personasA || [], ...x.personasB || []].map((p) => claveNombre(p.nombre));
+  const mias = claves(c);
+  for (let j = i - 1; j >= 0; j--) {
+    const min = (c.cuando - chicos[j].cuando) / 6e4;
+    if (min > SIN_DATO) return null;
+    const otras = claves(chicos[j]);
+    if (!mias.length || !otras.length || mias.some((k) => otras.includes(k))) return min;
+  }
+  return null;
+}
+function valePaliza(min) {
+  if (min === null) return DUDOSO;
+  if (min < 5) return NO_CUENTA;
+  return min >= 10 ? SEGURO : DUDOSO;
+}
+var esMasPaliza = (r, actual2) => r.vale !== NO_CUENTA && (!actual2 || r.vale > actual2.vale || r.vale === actual2.vale && r.dif > actual2.dif);
+var CARTAS = [
+  [2, "muestra"],
+  [4, "muestra"],
+  [5, "muestra"],
+  [11, "muestra"],
+  [10, "muestra"],
+  [1, "espada"],
+  [1, "basto"],
+  [7, "espada"],
+  [7, "oro"],
+  [3, "oro"],
+  [3, "espada"],
+  [3, "basto"],
+  [3, "copa"],
+  [2, "oro"],
+  [2, "espada"],
+  [2, "basto"],
+  [2, "copa"],
+  [1, "oro"],
+  [1, "copa"],
+  [12, "oro"],
+  [12, "espada"],
+  [12, "basto"],
+  [12, "copa"],
+  [11, "oro"],
+  [11, "espada"],
+  [10, "oro"],
+  [10, "espada"],
+  [7, "copa"],
+  [7, "basto"],
+  [6, "oro"],
+  [6, "espada"],
+  [5, "oro"],
+  [5, "espada"]
+].map(([numero2, palo]) => ({ numero: numero2, palo }));
+var PEOR_CARTA = { numero: 4, palo: "copa" };
+function cartaDe(i, total) {
+  const c = total > 1 && i === total - 1 ? PEOR_CARTA : CARTAS[Math.min(i, CARTAS.length - 1)];
+  return { ...c, nombre: `${c.numero} de ${c.palo === "muestra" ? "la muestra" : c.palo}` };
+}
+function calcularRecap(historial, personas, anio) {
+  const chicos = historial.filter((h) => h.tipo === "truco").map((h) => ({ ...h, cuando: aFecha(h.fecha) })).filter((h) => h.cuando.getFullYear() === anio).sort((a, b) => a.cuando - b.cuando);
+  if (!chicos.length) return null;
+  const colores = {};
+  const nombres = {};
+  personas.forEach((p) => {
+    const k = claveNombre(p.nombre);
+    colores[k] = p.color;
+    nombres[k] = p.nombre;
+  });
+  const gente = {};
+  const equipos = {};
+  const obtener = (k) => {
+    if (!gente[k]) gente[k] = { clave: k, nombre: nombres[k], color: colores[k], jugados: 0, ganados: 0, diferencia: 0, racha: 0, mejorRacha: 0, companeros: {}, rivales: {}, meses: {}, paliza: null, derrota: null, ajustadas: 0, trasnochadas: 0 };
+    return gente[k];
+  };
+  const contar2 = (obj, k, gano) => {
+    if (!obj[k]) obj[k] = { clave: k, jugados: 0, ganados: 0 };
+    obj[k].jugados += 1;
+    if (gano) obj[k].ganados += 1;
+  };
+  const porMes = {};
+  const porDia = {};
+  const porDiaSemana = {};
+  let puntos = 0;
+  let paliza = null;
+  let renido = null;
+  chicos.forEach((c, i) => {
+    puntos += c.puntosA + c.puntosB;
+    sumar(porMes, c.cuando.getMonth());
+    sumar(porDia, new Date(c.cuando.getFullYear(), c.cuando.getMonth(), c.cuando.getDate()).getTime());
+    sumar(porDiaSemana, c.cuando.getDay());
+    const lados = [c.personasA || [], c.personasB || []].map((lado) => {
+      const claves = [];
+      lado.forEach((p) => {
+        const k = claveNombre(p.nombre);
+        if (!nombres[k]) nombres[k] = p.nombre;
+        if (!colores[k]) colores[k] = p.color;
+        if (!claves.includes(k)) claves.push(k);
+      });
+      return claves.sort();
+    });
+    const dif = Math.abs(c.puntosA - c.puntosB);
+    const g = c.equipoGanadorIdx;
+    const etiqueta = (i2) => lados[i2].length ? lados[i2].map((k) => nombres[k]) : [i2 === 0 ? c.equipoA : c.equipoB];
+    const resumen = {
+      dif,
+      ganadores: etiqueta(g),
+      perdedores: etiqueta(1 - g),
+      puntosG: g === 0 ? c.puntosA : c.puntosB,
+      puntosP: g === 0 ? c.puntosB : c.puntosA,
+      cuando: c.cuando,
+      vale: valePaliza(minutosDe(i, chicos))
+    };
+    if (esMasPaliza(resumen, paliza)) paliza = resumen;
+    if (!renido || dif < renido.dif) renido = resumen;
+    lados.forEach((lado, i2) => {
+      const gano = i2 === g;
+      if (lado.length === 2 || lado.length === 3) {
+        const k = lado.join("|");
+        if (!equipos[k]) equipos[k] = { claves: lado, jugados: 0, ganados: 0 };
+        equipos[k].jugados += 1;
+        if (gano) equipos[k].ganados += 1;
+      }
+      lado.forEach((k) => {
+        const p = obtener(k);
+        p.jugados += 1;
+        p.diferencia += gano ? dif : -dif;
+        sumar(p.meses, c.cuando.getMonth());
+        if (c.cuando.getHours() < 6) p.trasnochadas += 1;
+        if (gano) {
+          p.ganados += 1;
+          p.racha += 1;
+          p.mejorRacha = Math.max(p.mejorRacha, p.racha);
+          if (dif <= 3) p.ajustadas += 1;
+          if (esMasPaliza(resumen, p.paliza)) p.paliza = resumen;
+        } else {
+          p.racha = 0;
+          if (esMasPaliza(resumen, p.derrota)) p.derrota = resumen;
+        }
+        lado.forEach((o) => {
+          if (o !== k) contar2(p.companeros, o, gano);
+        });
+        lados[1 - i2].forEach((o) => {
+          if (o !== k) contar2(p.rivales, o, gano);
+        });
+      });
+    });
+  });
+  const vestir = (r) => ({ ...r, nombre: nombres[r.clave], color: colores[r.clave], perdidos: r.jugados - r.ganados, neto: 2 * r.ganados - r.jugados, pct: pct(r.ganados, r.jugados) });
+  const lista2 = Object.values(gente).map((p) => ({
+    ...p,
+    nombre: nombres[p.clave],
+    color: colores[p.clave],
+    pct: pct(p.ganados, p.jugados),
+    companeros: Object.values(p.companeros).map(vestir),
+    rivales: Object.values(p.rivales).map(vestir)
+  }));
+  const maxJugados = Math.max(0, ...lista2.map((p) => p.jugados));
+  const minimo = Math.min(10, Math.max(3, Math.round(maxJugados * 0.2)));
+  const porGanados = [...lista2].sort((a, b) => b.ganados - a.ganados || b.pct - a.pct || a.nombre.localeCompare(b.nombre));
+  porGanados.forEach((p, i) => {
+    p.carta = cartaDe(i, porGanados.length);
+    p.puesto = 1 + porGanados.filter((o) => o.ganados > p.ganados || o.ganados === p.ganados && o.pct > p.pct).length;
+  });
+  const peores = lista2.filter((p) => p.jugados >= minimo).sort((a, b) => a.pct - b.pct || b.jugados - a.jugados);
+  const rankingEquipos = (n) => Object.values(equipos).filter((e) => e.claves.length === n && e.ganados > 0).map((e) => ({ ...e, nombres: e.claves.map((k) => nombres[k]), pct: pct(e.ganados, e.jugados) })).sort((a, b) => b.ganados - a.ganados || b.pct - a.pct).slice(0, 3);
+  let clasico = null;
+  let papa = null;
+  lista2.forEach((p) => p.rivales.forEach((r) => {
+    if (p.clave < r.clave && (!clasico || r.jugados > clasico.jugados)) clasico = { a: p.nombre, b: r.nombre, jugados: r.jugados, ganadosA: r.ganados, ganadosB: r.perdidos };
+    if (r.neto > 0 && (!papa || r.neto > papa.neto)) papa = { padre: p.nombre, hijo: r.nombre, ganados: r.ganados, perdidos: r.perdidos, neto: r.neto };
+  }));
+  const mes = mayor(porMes);
+  const dia = mayor(porDia);
+  const semana = mayor(porDiaSemana);
+  const recap = {
+    anio,
+    minimo,
+    puntos,
+    paliza,
+    renido,
+    clasico,
+    papa,
+    total: chicos.length,
+    dias: Object.keys(porDia).length,
+    meses: MESES.map((nombre2, i) => ({ nombre: nombre2, n: porMes[i] || 0 })),
+    mesTop: { nombre: MESES[mes[0]], n: mes[1] },
+    diaTop: { fecha: new Date(Number(dia[0])), n: dia[1] },
+    semanaTop: { nombre: DIAS[semana[0]], n: semana[1] },
+    personas: lista2,
+    porGanados,
+    peores,
+    duos: rankingEquipos(2),
+    trios: rankingEquipos(3),
+    masJugo: [...lista2].sort((a, b) => b.jugados - a.jugados)[0] || null,
+    racha: [...lista2].sort((a, b) => b.mejorRacha - a.mejorRacha)[0] || null
+  };
+  lista2.forEach((p) => completarPersona(p, recap, equipos, nombres));
+  return recap;
+}
+function completarPersona(p, recap, equipos, nombres) {
+  p.mejorCompanero = [...p.companeros].filter((c) => c.ganados > 0).sort((a, b) => b.ganados - a.ganados || b.pct - a.pct)[0] || null;
+  p.mufa = [...p.companeros].filter((c) => c.jugados >= 3 && c.pct < 50 && (!p.mejorCompanero || c.clave !== p.mejorCompanero.clave)).sort((a, b) => a.pct - b.pct || b.jugados - a.jugados)[0] || null;
+  const mejorEquipo = (n) => Object.values(equipos).filter((e) => e.claves.length === n && e.claves.includes(p.clave) && e.ganados > 0).sort((a, b) => b.ganados - a.ganados || a.jugados - b.jugados).map((e) => ({ ...e, nombres: e.claves.filter((k) => k !== p.clave).map((k) => nombres[k]) }))[0] || null;
+  p.trio = mejorEquipo(3);
+  p.hijo = p.rivales.filter((r) => r.neto > 0).sort((a, b) => b.neto - a.neto || b.ganados - a.ganados)[0] || null;
+  p.papa = p.rivales.filter((r) => r.neto < 0).sort((a, b) => a.neto - b.neto || b.perdidos - a.perdidos)[0] || null;
+  const m = mayor(p.meses);
+  p.mesTop = { nombre: MESES[m[0]], n: m[1] };
+  p.personaje = personajeDe(p, recap);
+}
+function personajeDe(p, r) {
+  const reglas = [
+    [p.jugados < r.minimo, "El Fantasma", `Jugaste ${p.jugados} de ${r.total} partidos. Hay fotos tuyas, dicen.`],
+    [p.puesto === 1, "El Patr\xF3n de la Mesa", "Nadie gan\xF3 m\xE1s partidos que vos. Los dem\xE1s juegan por el segundo puesto."],
+    [r.masJugo && p.clave === r.masJugo.clave, "El Enfermo del Truco", `${p.jugados} partidos en el a\xF1o. Nadie se sent\xF3 m\xE1s veces a la mesa.`],
+    [p.mejorRacha >= 5, "El Imparable", `Llegaste a ganar ${p.mejorRacha} partidos seguidos.`],
+    [p.ganados >= 4 && p.ajustadas / p.ganados >= 0.3, "El Mentiroso", `Ganaste ${p.ajustadas} partidos por 3 puntos o menos. Eso no son cartas, es cara.`],
+    [p.trasnochadas / p.jugados >= 0.35, "El Trasnochado", "Tus mejores cartas salen despu\xE9s de medianoche."],
+    [p.pct >= 58, "El Bravo", `Ganaste el ${p.pct}% de lo que jugaste. Nadie te quiere enfrente.`],
+    [p.pct <= 38, "El Mano Fr\xEDa", `Ganaste el ${p.pct}%. El a\xF1o que viene se reparte de nuevo.`],
+    [p.diferencia < 0 && p.pct >= 50, "El Sufrido", "Gan\xE1s por poco y perd\xE9s por mucho, pero gan\xE1s."]
+  ];
+  const encontrada = reglas.find(([cumple]) => cumple);
+  return encontrada ? { nombre: encontrada[1], texto: encontrada[2] } : { nombre: "El Envido Callado", texto: "Ni ruido ni papelones. Cuando se dan cuenta, ya sumaste." };
+}
+
+// ../../../../../../home/claude/anotador-vdk/js/recap.js
+var DURACION = 7e3;
+var datos = null;
+var laminas = [];
+var actual = 0;
+var persona = null;
+var raiz = null;
+var conMusica = true;
+var restante = DURACION;
+var ultimo = 0;
+var pausado = false;
+var cuadro = null;
+var esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+var lista = (n) => n.length < 2 ? n.join("") : `${n.slice(0, -1).join(", ")} y ${n[n.length - 1]}`;
+var plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+var veces = (n) => plural(n, "vez", "veces");
+var fechaCorta = (f) => f.toLocaleDateString("es-UY", { day: "numeric", month: "long" });
+var chico = (t) => `<p class="rc-texto">${t}</p>`;
+var titulo = (t) => `<h2 class="rc-titulo">${t}</h2>`;
+var numero = (n, sufijo = "") => `<p class="rc-numero"><span data-contar="${n}">${n}</span>${sufijo}</p>`;
+var nombre = (t) => `<p class="rc-nombre">${esc(t)}</p>`;
+var dato = (rotulo, valor, nota2 = "") => `<div class="rc-dato"><span class="rc-rotulo">${rotulo}</span><span class="rc-valor">${esc(valor)}</span>${nota2 ? `<span class="rc-nota">${nota2}</span>` : ""}</div>`;
+var marcador = (r) => `${r.puntosG} a ${r.puntosP}`;
+var PALOS = {
+  oro: '<circle cx="50" cy="50" r="34" fill="#e0a21c" stroke="#7a4d05" stroke-width="4"/><circle cx="50" cy="50" r="21" fill="none" stroke="#7a4d05" stroke-width="4"/><circle cx="50" cy="50" r="7" fill="#7a4d05"/>',
+  copa: '<path d="M22 18h56c0 27-10 40-22 43v13h15v10H29V74h15V61C32 58 22 45 22 18z" fill="#b3263a" stroke="#5c0f1b" stroke-width="4" stroke-linejoin="round"/>',
+  espada: '<path d="M50 6l9 12v46H41V18z" fill="#6fa6d6" stroke="#1d4166" stroke-width="4" stroke-linejoin="round"/><path d="M26 64h48v9H26zM45 73h10v20H45z" fill="#e0a21c" stroke="#1d4166" stroke-width="4" stroke-linejoin="round"/>',
+  basto: '<path d="M42 94L33 26c-2-14 8-20 17-20s19 6 17 20l-9 68z" fill="#4d8b46" stroke="#1f441b" stroke-width="4" stroke-linejoin="round"/><path d="M36 40l-13-8M64 52l13-8M39 66l-11-6" stroke="#1f441b" stroke-width="6" stroke-linecap="round"/>'
+};
+function dibujoCarta(c) {
+  const centro = c.palo === "muestra" ? svgFantasma("#431321", 92).replace(/ style="[^"]*"/, "") : `<svg viewBox="0 0 100 100" width="112" height="112" aria-hidden="true">${PALOS[c.palo]}</svg>`;
+  return `<div class="rc-carta"><b>${c.numero}</b>${centro}<b>${c.numero}</b></div>`;
+}
+var textoCarta = (p, d) => {
+  if (p.carta.numero === 4 && p.carta.palo === "copa") return "La m\xE1s baja del mazo. Alguien ten\xEDa que ser.";
+  if (p.puesto === 1) return "La m\xE1s alta de todas. El que m\xE1s gan\xF3 en el a\xF1o.";
+  if (p.carta.palo === "muestra") return "Sos pieza. Con vos en la mano se canta tranquilo.";
+  return `Seg\xFAn tu puesto: ${p.puesto}\xBA de ${d.personas.length} por partidos ganados.`;
+};
+function ranking(filas) {
+  const tope = Math.max(...filas.map((f) => f.barra), 1);
+  return `<ol class="rc-ranking">${filas.map((f) => `
+    <li><div class="rc-fila"><span class="rc-fila-nombre">${esc(f.nombre)}</span><span class="rc-fila-valor">${f.valor}</span></div>
+    <div class="rc-barra"><i style="width:${Math.max(3, f.barra / tope * 100)}%"></i></div></li>`).join("")}</ol>`;
+}
+function laminasGrupo(d) {
+  const l = [];
+  l.push({ color: "amarillo", html: `<div class="rc-fantasma">${svgFantasma("#f5f3ef", 150)}</div>${titulo(`El ${d.anio} de la VDK`)}${chico("Un a\xF1o de truco, con testigos.")}` });
+  l.push({ color: "celeste", html: `${chico("Este a\xF1o se jugaron")}${numero(d.total)}${titulo(d.total === 1 ? "partido de truco" : "partidos de truco")}${chico(`En ${plural(d.dias, "d\xEDa distinto", "d\xEDas distintos")}, y se anotaron ${d.puntos.toLocaleString("es-UY")} puntos.`)}` });
+  const arriba = d.porGanados.slice(0, Math.min(5, Math.ceil(d.porGanados.length / 2)));
+  const abajo = d.peores.filter((p) => !arriba.includes(p)).slice(0, 5);
+  if (arriba.length) {
+    l.push({ color: "verde", html: `${titulo("Los que m\xE1s ganaron")}${ranking(arriba.map((p) => ({ nombre: p.nombre, barra: p.ganados, valor: `${p.ganados} de ${p.jugados}` })))}${chico("Partidos ganados sobre jugados.")}` });
+  }
+  if (abajo.length) {
+    l.push({ color: "rojo", html: `${titulo("Los que menos ganaron")}${ranking(abajo.map((p) => ({ nombre: p.nombre, barra: p.pct, valor: `${p.pct}%` })))}${chico(`Porcentaje de partidos ganados, con al menos ${d.minimo} jugados.`)}` });
+  }
+  const equipo = (e) => ({ nombre: lista(e.nombres), barra: e.ganados, valor: `${e.ganados} de ${e.jugados}` });
+  if (d.duos.length) l.push({ color: "rosa", html: `${titulo("El d\xFAo del a\xF1o")}${nombre(lista(d.duos[0].nombres))}${ranking(d.duos.map(equipo))}${chico("Partidos ganados jugando de a dos.")}` });
+  if (d.trios.length) l.push({ color: "turquesa", html: `${titulo("El tr\xEDo del a\xF1o")}${nombre(lista(d.trios[0].nombres))}${ranking(d.trios.map(equipo))}${chico("Partidos ganados jugando de a tres.")}` });
+  if (d.papa) l.push({ color: "naranja", html: `${chico("La paternidad del a\xF1o")}${nombre(d.papa.padre)}${titulo(`pap\xE1 de ${esc(d.papa.hijo)}`)}${chico(`Le gan\xF3 ${veces(d.papa.ganados)} y perdi\xF3 ${d.papa.perdidos}.`)}${d.clasico ? dato("El cl\xE1sico m\xE1s repetido", `${d.clasico.a} contra ${d.clasico.b}`, `${veces(d.clasico.jugados)}: ${d.clasico.ganadosA} a ${d.clasico.ganadosB}`) : ""}` });
+  l.push({ color: "violeta", html: `${titulo("Para el recuerdo")}${d.paliza ? dato("La paliza del a\xF1o", marcador(d.paliza), `${esc(lista(d.paliza.ganadores))} contra ${esc(lista(d.paliza.perdedores))}, el ${fechaCorta(d.paliza.cuando)}`) : ""}${dato("El m\xE1s peleado", marcador(d.renido), `${esc(lista(d.renido.ganadores))} contra ${esc(lista(d.renido.perdedores))}, el ${fechaCorta(d.renido.cuando)}`)}${d.racha && d.racha.mejorRacha > 1 ? dato("La mejor racha", d.racha.nombre, `${d.racha.mejorRacha} partidos ganados seguidos`) : ""}` });
+  const tope = Math.max(...d.meses.map((m) => m.n));
+  l.push({ color: "amarillo", html: `${titulo("Cu\xE1ndo jugamos")}<div class="rc-meses">${d.meses.map((m) => `<div class="${m.n === tope ? "top" : ""}"><i style="height:${m.n / tope * 100}%"></i><span>${m.nombre[0].toUpperCase()}</span></div>`).join("")}</div>${dato("El mes m\xE1s trucero", d.mesTop.nombre, plural(d.mesTop.n, "partido", "partidos"))}${dato("El d\xEDa r\xE9cord", fechaCorta(d.diaTop.fecha), `${plural(d.diaTop.n, "partido", "partidos")} en un solo d\xEDa`)}${d.masJugo ? dato("El que m\xE1s se sent\xF3 a la mesa", d.masJugo.nombre, plural(d.masJugo.jugados, "partido", "partidos")) : ""}` });
+  if (d.personas.length) l.push({ tipo: "elegir", color: "celeste", quieta: true, html: "" });
+  return l;
+}
+function htmlElegir(d) {
+  return `${titulo("Ahora te toca a vos")}${chico("\xBFQui\xE9n sos?")}<div class="rc-elegir">${[...d.personas].sort((a, b) => a.nombre.localeCompare(b.nombre)).map((p) => `<button data-persona="${esc(p.clave)}" class="${p.clave === storage.getRecapPersona() ? "activa" : ""}">${esc(p.nombre)}</button>`).join("")}</div>`;
+}
+function laminasPersona(p, d) {
+  const l = [];
+  l.push({ color: "verde", html: `${chico(`${esc(p.nombre)}, este a\xF1o jugaste`)}${numero(p.jugados)}${titulo(p.jugados === 1 ? "partido" : "partidos")}${chico(`Ganaste ${p.ganados}. El mes que m\xE1s jugaste fue ${p.mesTop.nombre}, con ${p.mesTop.n}.`)}` });
+  l.push({ color: "amarillo", html: `${chico("Ganaste el")}${numero(p.pct, "%")}${chico("de lo que jugaste")}${dato("Tu puesto por partidos ganados", `${p.puesto}\xBA de ${d.personas.length}`)}${p.mejorRacha > 1 ? dato("Tu mejor racha", `${p.mejorRacha} seguidos`) : ""}${dato("Diferencia de puntos", `${p.diferencia > 0 ? "+" : p.diferencia < 0 ? "\u2212" : ""}${Math.abs(p.diferencia)}`)}` });
+  if (p.mejorCompanero) {
+    const c = p.mejorCompanero;
+    l.push({ color: "rosa", html: `${chico("Tu mejor compa\xF1ero fue")}${nombre(c.nombre)}${chico(`Ganaron ${c.ganados} de ${c.jugados} jugando juntos.`)}${p.trio ? dato("Tu mejor tr\xEDo", `Con ${lista(p.trio.nombres)}`, `${p.trio.ganados} de ${p.trio.jugados}`) : ""}${p.mufa ? dato("Con quien peor te fue", p.mufa.nombre, `${p.mufa.ganados} de ${p.mufa.jugados}`) : ""}` });
+  }
+  if (p.hijo || p.papa) {
+    l.push({ color: "naranja", html: `${titulo("Asuntos de familia")}${p.hijo ? dato("Tu hijo del a\xF1o", p.hijo.nombre, `Le ganaste ${p.hijo.ganados} y perdiste ${p.hijo.perdidos}`) : dato("Tu hijo del a\xF1o", "No tuviste", "No le sacaste ventaja a nadie")}${p.papa ? dato("Tu pap\xE1 del a\xF1o", p.papa.nombre, `Te gan\xF3 ${p.papa.perdidos} y perdi\xF3 ${p.papa.ganados}`) : dato("Tu pap\xE1 del a\xF1o", "No tuviste", "Nadie te sac\xF3 ventaja")}` });
+  }
+  if (p.paliza || p.derrota) l.push({ color: "violeta", html: `${titulo("Tus extremos")}${p.paliza ? dato("Tu mejor paliza", marcador(p.paliza), `Contra ${esc(lista(p.paliza.perdedores))}, el ${fechaCorta(p.paliza.cuando)}`) : ""}${p.derrota ? dato("Tu peor derrota", `${p.derrota.puntosP} a ${p.derrota.puntosG}`, `Contra ${esc(lista(p.derrota.ganadores))}, el ${fechaCorta(p.derrota.cuando)}`) : ""}` });
+  l.push({ color: "amarillo", html: `${chico("Si fueras una carta, ser\xEDas el")}${nombre(p.carta.nombre)}${dibujoCarta(p.carta)}${chico(textoCarta(p, d))}` });
+  l.push({ color: "turquesa", html: `${chico(`Tu personaje del ${d.anio}`)}<div class="rc-fantasma">${svgFantasma("#f5f3ef", 120)}</div>${nombre(p.personaje.nombre)}${chico(p.personaje.texto)}` });
+  l.push({ color: "amarillo", quieta: true, html: `${titulo(`El ${d.anio} de ${esc(p.nombre)}`)}<div class="rc-resumen">${resumenDe(p).map(([r, v]) => dato(r, v)).join("")}</div><div class="rc-botones"><button data-rc="compartir" class="principal">Compartir</button><button data-rc="otro">Ver el de otro</button><button data-rc="inicio">Ver de nuevo</button></div>` });
+  return l;
+}
+function resumenDe(p) {
+  return [
+    ["Carta", p.carta.nombre[0].toUpperCase() + p.carta.nombre.slice(1)],
+    ["Personaje", p.personaje.nombre],
+    ["Partidos ganados", `${p.ganados} de ${p.jugados} (${p.pct}%)`],
+    ["Puesto en el grupo", `${p.puesto}\xBA`],
+    p.mejorCompanero && ["Mejor compa\xF1ero", p.mejorCompanero.nombre],
+    p.hijo && ["Hijo del a\xF1o", p.hijo.nombre],
+    p.papa && ["Pap\xE1 del a\xF1o", p.papa.nombre]
+  ].filter(Boolean);
+}
+function mostrar(i) {
+  actual = Math.max(0, Math.min(i, laminas.length - 1));
+  const lam = laminas[actual];
+  restante = DURACION;
+  raiz.style.setProperty("--rc-color", `var(--tiza-${lam.color})`);
+  const cont = raiz.querySelector(".rc-contenido");
+  cont.innerHTML = `<div class="rc-lamina">${lam.tipo === "elegir" ? htmlElegir(datos) : lam.html}</div>`;
+  cont.scrollTop = 0;
+  [...cont.firstChild.children].forEach((el2, n) => {
+    el2.style.animationDelay = `${n * 0.14}s`;
+  });
+  raiz.querySelector(".rc-progreso").innerHTML = laminas.map((_, n) => `<span><i style="width:${n < actual ? 100 : 0}%"></i></span>`).join("");
+  cont.querySelectorAll("[data-contar]").forEach(contar);
+}
+function contar(el2) {
+  const fin = Number(el2.dataset.contar);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const t0 = performance.now();
+  el2.textContent = "0";
+  const tic = (t) => {
+    const k = Math.max(0, Math.min(1, (t - t0) / 1100));
+    el2.textContent = Math.round(fin * (1 - (1 - k) ** 3));
+    if (k < 1 && el2.isConnected) requestAnimationFrame(tic);
+  };
+  requestAnimationFrame(tic);
+}
+function avanzarReloj(t) {
+  if (!raiz) return;
+  const dt = Math.min(100, t - ultimo);
+  ultimo = t;
+  const lam = laminas[actual];
+  if (!pausado && !lam.quieta) {
+    restante -= dt;
+    const barra = raiz.querySelectorAll(".rc-progreso i")[actual];
+    if (barra) barra.style.width = `${Math.min(100, (1 - restante / DURACION) * 100)}%`;
+    if (restante <= 0) mostrar(actual + 1);
+  }
+  cuadro = requestAnimationFrame(avanzarReloj);
+}
+function elegir(clave) {
+  persona = datos.personas.find((p) => p.clave === clave);
+  if (!persona) return;
+  storage.setRecapPersona(clave);
+  const corte = laminas.findIndex((l) => l.tipo === "elegir");
+  laminas = [...laminas.slice(0, corte + 1), ...laminasPersona(persona, datos)];
+  mostrar(corte + 1);
+}
+function ponerMusica(si) {
+  conMusica = si;
+  if (si) iniciar2(raiz.querySelector(".rc-video"));
+  else detener2();
+  const b = raiz.querySelector('[data-rc="musica"]');
+  b.textContent = si ? "\u266A S\xED" : "\u266A No";
+  b.setAttribute("aria-label", si ? "Apagar la m\xFAsica" : "Prender la m\xFAsica");
+}
+function alTocar(e) {
+  const botonPersona = e.target.closest("[data-persona]");
+  if (botonPersona) {
+    elegir(botonPersona.dataset.persona);
+    return;
+  }
+  const boton = e.target.closest("[data-rc]");
+  if (boton) {
+    const a = boton.dataset.rc;
+    if (a === "cerrar") cerrar2();
+    if (a === "musica") ponerMusica(!conMusica);
+    if (a === "compartir") compartir();
+    if (a === "otro") mostrar(laminas.findIndex((l) => l.tipo === "elegir"));
+    if (a === "inicio") mostrar(0);
+    return;
+  }
+  if (toqueLargo) return;
+  if (e.clientX < raiz.getBoundingClientRect().left + raiz.clientWidth * 0.3) mostrar(actual - 1);
+  else if (!laminas[actual].quieta) mostrar(actual + 1);
+}
+var inicioToque = 0;
+var toqueLargo = false;
+function alBajar() {
+  pausado = true;
+  inicioToque = performance.now();
+}
+function alSoltar() {
+  pausado = false;
+  toqueLargo = performance.now() - inicioToque > 350;
+}
+function alTeclear(e) {
+  if (e.key === "Escape") cerrar2();
+  if (e.key === "ArrowLeft") mostrar(actual - 1);
+  if (e.key === "ArrowRight" && !laminas[actual].quieta) mostrar(actual + 1);
+}
+function alOcultar() {
+  if (document.hidden) {
+    pausado = true;
+    detener2();
+  } else {
+    pausado = false;
+    if (conMusica) iniciar2(raiz.querySelector(".rc-video"));
+  }
+}
+function abrir() {
+  datos = calcularRecap(obtenerHistorial(), obtenerPersonas(), anioDelRecap());
+  if (!datos) {
+    toast("Todav\xEDa no hay partidos de truco este a\xF1o");
+    return;
+  }
+  if (raiz) return;
+  laminas = laminasGrupo(datos);
+  raiz = document.createElement("div");
+  raiz.className = "recap";
+  raiz.setAttribute("role", "dialog");
+  raiz.setAttribute("aria-label", `Recap ${datos.anio}`);
+  raiz.innerHTML = `<div class="rc-progreso"></div><div class="rc-barra-sup"><button data-rc="musica"></button><button data-rc="cerrar" aria-label="Cerrar">\u2715</button></div><div class="rc-contenido"></div><div class="rc-video" hidden></div>`;
+  document.getElementById("app").appendChild(raiz);
+  raiz.addEventListener("click", alTocar);
+  raiz.addEventListener("pointerdown", alBajar);
+  raiz.addEventListener("pointerup", alSoltar);
+  raiz.addEventListener("pointercancel", alSoltar);
+  document.addEventListener("keydown", alTeclear);
+  document.addEventListener("visibilitychange", alOcultar);
+  pausado = false;
+  mostrar(0);
+  ponerMusica(conMusica);
+  ultimo = performance.now();
+  cuadro = requestAnimationFrame(avanzarReloj);
+}
+function cerrar2() {
+  cancelAnimationFrame(cuadro);
+  cerrar();
+  document.removeEventListener("keydown", alTeclear);
+  document.removeEventListener("visibilitychange", alOcultar);
+  raiz.remove();
+  raiz = null;
+}
+async function compartir() {
+  try {
+    await document.fonts.load('40px "Tiza"');
+  } catch (e) {
+  }
+  const W = 1080;
+  const H = 1920;
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const x = c.getContext("2d");
+  x.fillStyle = "#7c4f2c";
+  x.fillRect(0, 0, W, H);
+  const g = x.createRadialGradient(W / 2, 0, 60, W / 2, H * 0.4, H);
+  g.addColorStop(0, "#2a2526");
+  g.addColorStop(1, "#141414");
+  x.fillStyle = g;
+  x.fillRect(38, 38, W - 76, H - 76);
+  const escribir2 = (t, y2, tam, color) => {
+    let s = tam;
+    do {
+      x.font = `${s}px "Tiza", cursive, sans-serif`;
+      s -= 4;
+    } while (x.measureText(t).width > W - 200 && s > 30);
+    x.fillStyle = color;
+    x.textAlign = "center";
+    x.fillText(t, W / 2, y2);
+  };
+  const trazos = [...new DOMParser().parseFromString(svgFantasma("#fff", 100), "text/html").querySelectorAll("path")].map((p) => new Path2D(p.getAttribute("d")));
+  x.save();
+  x.translate(W / 2 - 121, 120);
+  x.strokeStyle = "#f5f3ef";
+  x.lineWidth = 8;
+  x.lineJoin = "round";
+  trazos.forEach((p) => x.stroke(p));
+  x.restore();
+  escribir2(`El ${datos.anio} de ${persona.nombre}`, 530, 104, "#ffd873");
+  const filas = resumenDe(persona);
+  const alto = Math.min(178, (H - 190 - 660) / filas.length);
+  let y = 660;
+  filas.forEach(([r, v]) => {
+    escribir2(r, y, 40, "rgba(245,243,239,.65)");
+    escribir2(v, y + 68, 68, "#fdfdfb");
+    y += alto;
+  });
+  escribir2("Anotador VDK", H - 90, 44, "rgba(245,243,239,.65)");
+  compartirCanvas(c, `truco-${datos.anio}-${persona.clave.replace(/[^a-z0-9]+/g, "-")}.png`);
+}
+function revisarInicio() {
+  const anio = anioDelRecap();
+  const hay = !!anio && !!calcularRecap(obtenerHistorial(), obtenerPersonas(), anio);
+  const boton = document.getElementById("boton-recap");
+  boton.hidden = !hay;
+  boton.querySelector("span").textContent = `Tu ${anio} de truco`;
+  if (hay) precargar();
+  if (!hay || storage.getRecapVisto() === anio) return;
+  if (document.getElementById("pantalla-inicio").classList.contains("oculta")) return;
+  if (raiz || document.querySelector(".overlay:not(.oculta)")) return;
+  document.getElementById("recap-aviso-fantasma").innerHTML = svgFantasma("#f5f3ef", 96);
+  document.getElementById("recap-aviso-titulo").textContent = `Lleg\xF3 tu ${anio} de truco`;
+  abrirOverlay("overlay-recap");
+}
+function marcarVisto() {
+  storage.setRecapVisto(anioDelRecap());
+  cerrarOverlay("overlay-recap");
+}
+function init() {
+  onHistorialCambia(revisarInicio);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) revisarInicio();
+  });
+}
+var acciones = {
+  "abrir-recap": () => {
+    marcarVisto();
+    abrir();
+  },
+  "recap-despues": marcarVisto
+};
+
+// main.js
+var el = (i) => document.getElementById(i);
+var codigo = storage.getCodigoGrupo();
+if (!codigo) {
+  try {
+    codigo = JSON.parse(localStorage.getItem("anotador.codigoGrupo"));
+  } catch (e) {
+  }
+}
+storage.setRecapVisto(null);
+var aviso = null;
+function arrancar(c) {
+  storage.setCodigoGrupo(c);
+  el("entrar").hidden = true;
+  el("estado").textContent = "Trayendo los partidos\u2026";
+  iniciarListeners();
+  clearTimeout(aviso);
+  aviso = setTimeout(() => {
+    if (el("boton-recap").hidden) {
+      el("estado").textContent = "No encontr\xE9 partidos con ese c\xF3digo. Revisalo y prob\xE1 de nuevo.";
+      storage.setCodigoGrupo(null);
+      detenerListeners();
+      el("entrar").hidden = false;
+    }
+  }, 9e3);
+}
+onHistorialCambia((h) => {
+  if (h.length) {
+    clearTimeout(aviso);
+    el("entrar").hidden = true;
+    el("estado").textContent = "Versi\xF3n de prueba, con los partidos reales del grupo. Ac\xE1 no se guarda ni se cambia nada.";
+  }
+});
+init();
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-accion]");
+  if (b && acciones[b.dataset.accion]) acciones[b.dataset.accion]();
+});
+el("entrar").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const c = el("codigo").value.trim().toUpperCase();
+  if (c.length >= 4) arrancar(c);
+});
+if (codigo) arrancar(codigo);
+else el("entrar").hidden = false;
+</script></body></html>
