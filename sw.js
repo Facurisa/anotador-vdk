@@ -1,6 +1,6 @@
 // Service worker: cachea todo lo necesario para que la app funcione sin internet.
 // Si cambiás archivos de la app, subí el número de VERSION para que los celulares bajen la versión nueva.
-const VERSION = 'anotador-v37';
+const VERSION = 'anotador-v38';
 
 const ARCHIVOS = [
   './',
@@ -48,6 +48,7 @@ const ARCHIVOS = [
   './img/cartas/copa-3.webp',
   './img/cartas/copa-4.webp',
   './img/cartas/copa-7.webp',
+  './img/cartas/dorso.webp',
   './img/cartas/espada-1.webp',
   './img/cartas/espada-10.webp',
   './img/cartas/espada-11.webp',

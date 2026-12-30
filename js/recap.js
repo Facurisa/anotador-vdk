@@ -27,7 +27,9 @@ const nombre = (t) => `<p class="rc-nombre">${esc(t)}</p>`;
 const dato = (rotulo, valor, nota = '') => `<div class="rc-dato"><span class="rc-rotulo">${rotulo}</span><span class="rc-valor">${esc(valor)}</span>${nota ? `<span class="rc-nota">${nota}</span>` : ''}</div>`;
 const marcador = (r) => `${r.puntosG} a ${r.puntosP}`;
 
-const dibujoCarta = (c) => `<img class="rc-carta" src="${c.archivo}" alt="${esc(c.nombre)}" width="181" height="293">`;
+// Entra boca abajo y se da vuelta sola (la animación está en el CSS).
+const DORSO = './img/cartas/dorso.webp';
+const dibujoCarta = (c) => `<div class="rc-carta"><div class="rc-carta-giro"><img src="${c.archivo}" alt="${esc(c.nombre)}"><img class="rc-dorso" src="${DORSO}" alt=""></div></div>`;
 
 const textoCarta = (p, d) => {
   if (p.carta.numero === 4 && p.carta.palo === 'copa') return 'La más baja del mazo. Alguien tenía que ser.';
@@ -87,7 +89,7 @@ function laminasPersona(p, d) {
     l.push({ color: 'naranja', html: `${titulo('Asuntos de familia')}${p.hijo ? dato('Tu hijo del año', p.hijo.nombre, `Le ganaste ${p.hijo.ganados} y perdiste ${p.hijo.perdidos}`) : dato('Tu hijo del año', 'No tuviste', 'No le sacaste ventaja a nadie')}${p.papa ? dato('Tu papá del año', p.papa.nombre, `Te ganó ${p.papa.perdidos} y perdió ${p.papa.ganados}`) : dato('Tu papá del año', 'No tuviste', 'Nadie te sacó ventaja')}` });
   }
   if (p.paliza || p.derrota) l.push({ color: 'violeta', html: `${titulo('Tus extremos')}${p.paliza ? dato('Tu mejor paliza', marcador(p.paliza), `Contra ${esc(lista(p.paliza.perdedores))}, el ${fechaCorta(p.paliza.cuando)}`) : ''}${p.derrota ? dato('Tu peor derrota', `${p.derrota.puntosP} a ${p.derrota.puntosG}`, `Contra ${esc(lista(p.derrota.ganadores))}, el ${fechaCorta(p.derrota.cuando)}`) : ''}` });
-  l.push({ color: 'amarillo', html: `${chico('Si fueras una carta, serías el')}${nombre(p.carta.nombre)}${dibujoCarta(p.carta)}${chico(textoCarta(p, d))}` });
+  l.push({ color: 'amarillo', dura: 9000, html: `<div class="rc-reparto">${chico('Si fueras una carta, serías el')}${dibujoCarta(p.carta)}<div class="rc-revelado">${nombre(p.carta.nombre)}${chico(textoCarta(p, d))}</div></div>` });
   l.push({ color: 'amarillo', quieta: true, html: `${titulo(`El ${d.anio} de ${esc(p.nombre)}`)}<div class="rc-resumen">${resumenDe(p).map(([r, v]) => dato(r, v)).join('')}</div><div class="rc-botones"><button data-rc="compartir" class="principal">Compartir</button><button data-rc="otro">Ver el de otro</button><button data-rc="inicio">Ver de nuevo</button></div>` });
   return l;
 }
@@ -108,7 +110,7 @@ function resumenDe(p) {
 function mostrar(i) {
   actual = Math.max(0, Math.min(i, laminas.length - 1));
   const lam = laminas[actual];
-  restante = DURACION;
+  restante = lam.dura || DURACION;
   raiz.style.setProperty('--rc-color', `var(--tiza-${lam.color})`);
   const cont = raiz.querySelector('.rc-contenido');
   cont.innerHTML = `<div class="rc-lamina">${lam.tipo === 'elegir' ? htmlElegir(datos) : lam.html}</div>`;
@@ -138,7 +140,7 @@ function avanzarReloj(t) {
   if (!pausado && !lam.quieta) {
     restante -= dt;
     const barra = raiz.querySelectorAll('.rc-progreso i')[actual];
-    if (barra) barra.style.width = `${Math.min(100, (1 - restante / DURACION) * 100)}%`;
+    if (barra) barra.style.width = `${Math.min(100, (1 - restante / (lam.dura || DURACION)) * 100)}%`;
     if (restante <= 0) mostrar(actual + 1);
   }
   cuadro = requestAnimationFrame(avanzarReloj);
@@ -148,6 +150,7 @@ function elegir(clave) {
   persona = datos.personas.find((p) => p.clave === clave);
   if (!persona) return;
   storage.setRecapPersona(clave);
+  [DORSO, persona.carta.archivo].forEach((src) => { new Image().src = src; }); // que ya estén cuando toque darla vuelta
   const corte = laminas.findIndex((l) => l.tipo === 'elegir');
   laminas = [...laminas.slice(0, corte + 1), ...laminasPersona(persona, datos)];
   mostrar(corte + 1);
