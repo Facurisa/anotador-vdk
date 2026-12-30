@@ -1,3 +1,0 @@
-Naipes españoles: arte original de Basquetteur (Wikimedia Commons), vectorizado por gjenkins20
-(https://github.com/gjenkins20/spanish-playing-cards-svg). Pasados a WebP.
-Licencia CC BY-SA 3.0: https://creativecommons.org/licenses/by-sa/3.0/
