@@ -292,9 +292,14 @@ export async function compartirImagen({ titulo, lineas }) {
   ctx.fillStyle = 'rgba(253,253,251,.55)';
   ctx.fillText('Anotador — ' + new Date().toLocaleDateString('es-UY'), ancho / 2, alto - m - 30);
 
+  compartirCanvas(canvas, 'anotador.png');
+}
+
+// Comparte un canvas como imagen (WhatsApp, etc.) o lo descarga si no se puede.
+export function compartirCanvas(canvas, nombreArchivo) {
   canvas.toBlob(async (blob) => {
     if (!blob) return;
-    const archivo = new File([blob], 'anotador.png', { type: 'image/png' });
+    const archivo = new File([blob], nombreArchivo, { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
       try {
         await navigator.share({ files: [archivo], title: 'Anotador' });
@@ -306,7 +311,7 @@ export async function compartirImagen({ titulo, lineas }) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'anotador.png';
+    a.download = nombreArchivo;
     document.body.appendChild(a);
     a.click();
     a.remove();

@@ -65,6 +65,18 @@ Una persona se identifica por su **nombre** (`nube.claveNombre()`: sin mayúscul
 
 En cada tarjeta de Personas, el enlace **"Ver contra todos ›"** abre un overlay (`#overlay-persona-detalle`) con pestañas Truco / Podrida y, por cada rival, cuántas veces ganó y cuántas perdió contra él, más el total. Sale de `trucoVs` / `podridaVs` (`enfrentamientosDe()` en `historial.js`, la misma fuente que "papá de" y "Más le ganó a"). En podrida, ganar/perder contra alguien cuenta cuando uno de los dos ganó la partida y el otro jugaba.
 
+## Recap anual de truco
+
+Botón "Tu 2026 de truco" en el inicio (`js/recap.js`), estilo Spotify Wrapped: pantallas que pasan solas cada 7 s; tocar a la derecha avanza, a la izquierda vuelve, mantener apretado pausa.
+- Se activa solo el 31 de diciembre (año en curso) y queda en enero y febrero (año que pasó). La primera vez que se entra en cada celular aparece una invitación (`#overlay-recap`); después queda el botón. La fecha está en `anioDelRecap()` en `js/recap-datos.js`. No hay que tocar nada para el año siguiente.
+- Primero los datos del grupo, iguales para todos; después cada uno elige su nombre y ve los suyos, con una imagen final para compartir. Solo truco (la podrida se descartó: casi no se jugó).
+- Dúos y tríos se cuentan aparte, según cuántas personas había en el equipo.
+- "Los que menos ganaron" va por porcentaje y pide un mínimo de chicos (20% de los del que más jugó, entre 3 y 10).
+- Las palizas (del año y de cada uno) descartan los partidos de menos de 5 minutos, que casi seguro terminaron por contraflor al resto. De 10 minutos para arriba cuentan seguro; entre 5 y 10, o sin dato, solo si no hay otro. Los partidos nuevos guardan `duracionSeg` (desde el primer punto); para los viejos se estima con el tiempo desde el partido anterior de la misma mesa.
+- A cada uno le toca una carta según su puesto (`CARTAS` en `js/recap-datos.js`), en el orden del truco uruguayo: 2, 4, 5, 11 y 10 de la muestra, 1 de espada, 1 de basto, 7 de espada, 7 de oro, los 3, 2 y 1, y del 12 para abajo. El último siempre es el 4 de copa. Imágenes en `img/cartas/` (Basquetteur, CC BY-SA 3.0: hay que mantener el crédito).
+- La música (`js/recap-musica.js`) es un tema electrónico propio generado con Web Audio, sin archivos ni video. No se usan canciones comerciales: el repo es público. Se apaga con el botón ♪. Con "Usar mi música" se elige un audio del propio celular, que suena desde el principio; no se sube ni se guarda.
+- `claveNombre()` pasó a `js/nombres.js` (sigue exportada desde `nube.js`).
+
 ## Manual de truco
 
 - Pantalla "Cómo jugar al truco" (enlace en el inicio, debajo de Personas/Historial): las 10 páginas del PDF "Truco para tontos" convertidas a JPG (`img/manual/p01..p10.jpg`, ~2,5 MB en total, a 1,4× del PDF original de 50 MB) y cacheadas por el service worker para verlas offline.

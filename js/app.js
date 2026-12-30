@@ -7,6 +7,7 @@ import * as personas from './personas.js';
 import * as grupo from './grupo.js';
 import * as manual from './manual.js';
 import * as avisos from './avisos.js';
+import * as recap from './recap.js';
 
 // Las reglas de Firestore bloquean editar/borrar el historial y falsificar la
 // fecha (ver PLAN.md). Si alguien lo intenta llamando al SDK directo desde la
@@ -64,7 +65,7 @@ function manejarClicks(e) {
     }
     default: {
       const fn = truco.acciones[accion] || podrida.acciones[accion] || historial.acciones[accion]
-        || personas.acciones[accion] || grupo.acciones[accion] || avisos.acciones[accion];
+        || personas.acciones[accion] || grupo.acciones[accion] || avisos.acciones[accion] || recap.acciones[accion];
       if (fn) fn();
     }
   }
@@ -117,6 +118,7 @@ document.addEventListener('DOMContentLoaded', () => {
   personas.init();
   manual.init();
   avisos.init();
+  recap.init();
   document.addEventListener('click', manejarClicks);
   refrescarInicio();
   registrarServiceWorker();

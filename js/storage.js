@@ -50,6 +50,14 @@ export const storage = {
   getCodigoGrupo: () => leer('codigoGrupo', null),
   setCodigoGrupo: (codigo) => escribir('codigoGrupo', codigo),
 
+  // Quién soy en el recap anual (clave del nombre), para dejarlo marcado
+  getRecapPersona: () => leer('recapPersona', null),
+  setRecapPersona: (clave) => escribir('recapPersona', clave),
+
+  // Último año cuyo recap ya se ofreció en este celular (para no repetir la invitación)
+  getRecapVisto: () => leer('recapVisto', null),
+  setRecapVisto: (anio) => escribir('recapVisto', anio),
+
   // Id de este celular en la lista de dispositivos con avisos push (null si no activó)
   getDispositivoAvisosId: () => leer('dispositivoAvisosId', null),
   setDispositivoAvisosId: (id) => escribir('dispositivoAvisosId', id),

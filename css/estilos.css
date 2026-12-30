@@ -746,3 +746,61 @@ h1, h2, h3, p { margin: 0 0 10px; }
 
 /* ============ Reordenamiento animado (FLIP) ============ */
 .fila-jugador.moviendo { transition: transform .35s ease; }
+
+/* ============ Recap anual ============ */
+.boton-recap {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  width: 100%; margin: 0 0 16px; padding: 14px;
+  font-size: 1.35rem; color: #fff;
+  background: #431321; border: 2px solid var(--tiza-amarillo); border-radius: 10px;
+}
+.boton-recap[hidden] { display: none; }
+.boton-recap:active { transform: scale(.98); }
+.recap {
+  --rc-color: var(--tiza-amarillo);
+  position: fixed; inset: 0; z-index: 150;
+  display: flex; flex-direction: column;
+  padding: calc(10px + env(safe-area-inset-top)) 0 env(safe-area-inset-bottom);
+  background: radial-gradient(ellipse at 50% 0%, #43132199 0%, transparent 60%), #151414;
+  touch-action: manipulation;
+}
+.rc-progreso { display: flex; gap: 4px; padding: 0 12px; }
+.rc-progreso span { flex: 1; height: 3px; border-radius: 2px; background: rgba(245,243,239,.25); overflow: hidden; }
+.rc-progreso i { display: block; height: 100%; background: #f5f3ef; }
+.rc-barra-sup { display: flex; justify-content: space-between; padding: 6px 8px 0; }
+.rc-barra-sup button { min-width: 48px; min-height: 44px; padding: 0 12px; font-size: 1.15rem; }
+.rc-contenido { flex: 1; min-height: 0; overflow-y: auto; display: flex; padding: 0 28px 28px; }
+.rc-lamina { margin: auto; width: 100%; max-width: 440px; }
+.rc-lamina > * { animation: rc-entra .5s cubic-bezier(.2,.8,.3,1) both; }
+@keyframes rc-entra { from { opacity: 0; transform: translateY(22px); } }
+.rc-texto { font-size: 1.3rem; line-height: 1.35; margin: 0 0 14px; }
+.rc-titulo { font-size: 2.1rem; line-height: 1.1; font-weight: 400; margin: 0 0 18px; }
+.rc-numero { font-size: clamp(7rem, 38vw, 11rem); line-height: .95; margin: 0 0 8px; color: var(--rc-color); font-variant-numeric: tabular-nums; }
+.rc-nombre { font-size: clamp(2.6rem, 13vw, 3.8rem); line-height: 1; margin: 0 0 18px; color: var(--rc-color); overflow-wrap: anywhere; }
+.rc-fantasma { margin: 0 0 18px; }
+.rc-ranking { list-style: none; margin: 0 0 18px; padding: 0; }
+.rc-ranking li { margin: 0 0 14px; }
+.rc-fila { display: flex; justify-content: space-between; gap: 12px; font-size: 1.35rem; }
+.rc-fila-valor { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rc-barra { height: 10px; margin-top: 4px; }
+.rc-barra i { display: block; height: 100%; border-radius: 5px 3px 6px 4px; background: var(--rc-color); transform-origin: left; animation: rc-crece .9s .4s cubic-bezier(.2,.8,.3,1) both; }
+@keyframes rc-crece { from { transform: scaleX(0); } }
+.rc-dato { padding: 12px 0; border-top: 2px solid rgba(245,243,239,.2); }
+.rc-rotulo, .rc-valor, .rc-nota { display: block; }
+.rc-rotulo, .rc-nota { font-size: 1.1rem; color: #cfccc4; }
+.rc-valor { font-size: 1.9rem; line-height: 1.15; color: var(--rc-color); overflow-wrap: anywhere; }
+.rc-valor::first-letter { text-transform: uppercase; }
+.rc-meses { display: grid; grid-template-columns: repeat(12, 1fr); gap: 5px; height: clamp(70px, 14vh, 130px); margin: 0 0 14px; }
+.rc-meses div { display: flex; flex-direction: column; justify-content: flex-end; text-align: center; height: 100%; min-height: 0; }
+.rc-meses i { display: block; border-radius: 3px 4px 0 0; background: rgba(245,243,239,.4); }
+.rc-meses .top i { background: var(--rc-color); }
+.rc-elegir { display: flex; flex-wrap: wrap; gap: 10px; }
+.rc-elegir button, .rc-botones button { min-height: 48px; padding: 8px 18px; font-size: 1.25rem; border: 2px solid #f2f0ea; border-radius: 10px; }
+.rc-elegir .activa { background: rgba(126,200,255,.2); border-color: var(--rc-color); }
+.rc-resumen .rc-dato { padding: 7px 0; display: flex; justify-content: space-between; align-items: baseline; gap: 14px; }
+.rc-resumen .rc-valor { font-size: 1.3rem; text-align: right; }
+.rc-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+.rc-botones .principal { grid-column: 1 / -1; background: var(--tiza-amarillo); border-color: var(--tiza-amarillo); color: #1b1717; }
+.rc-carta { display: block; width: auto; height: min(293px, 34vh); margin: 0 0 18px; border-radius: 10px; box-shadow: 0 12px 26px rgba(0,0,0,.5); }
+.rc-credito { font-size: .8rem; color: #a9a69e; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .rc-lamina > *, .rc-barra i { animation: none; } }

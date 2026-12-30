@@ -9,6 +9,7 @@ import {
   onSnapshot, query, orderBy, serverTimestamp, getDocs,
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { storage } from './storage.js';
+import { claveNombre } from './nombres.js';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyDBuH3-ZBlSke_3mu859rcj2bpR-xgBohY',
@@ -40,11 +41,8 @@ export function generarCodigoGrupo() {
   return codigo;
 }
 
-// Dos nombres se consideran el mismo si solo cambian mayúsculas, tildes o
-// espacios de más ("Fer", "fer ", "FER").
-export function claveNombre(nombre) {
-  return String(nombre || '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
-}
+// Se sigue exportando desde acá para los módulos que ya la usaban.
+export { claveNombre };
 
 export function grupoActivo() {
   return storage.getCodigoGrupo();

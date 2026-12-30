@@ -54,6 +54,8 @@
             <h1 class="titulo-app">Anotador <span class="titulo-vdk">VDK</span></h1>
           </div>
 
+          <button class="boton-recap" id="boton-recap" data-accion="abrir-recap" hidden><span></span></button>
+
           <div class="tarjeta-juego" data-juego="truco">
             <h2>Truco</h2>
             <p class="estado-partida" data-estado-truco hidden></p>
@@ -452,6 +454,17 @@
         <button class="btn btn-tiza" data-accion="copiar-codigo-grupo">Copiar c&oacute;digo</button>
         <button class="btn btn-tiza-outline" data-accion="continuar-grupo-creado">Continuar</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ======================= OVERLAY: INVITACIÓN AL RECAP ANUAL ======================= -->
+  <div class="overlay oculta" id="overlay-recap">
+    <div class="overlay-contenido" style="text-align:center">
+      <div id="recap-aviso-fantasma"></div>
+      <h2 id="recap-aviso-titulo" style="margin:12px 0 6px"></h2>
+      <p>Mir&aacute; c&oacute;mo les fue a todos y c&oacute;mo te fue a vos.</p>
+      <button class="btn btn-tiza btn-grande" data-accion="abrir-recap">Verlo ahora</button>
+      <button class="btn btn-tiza-outline btn-grande" data-accion="recap-despues" style="margin-top:10px">M&aacute;s tarde</button>
     </div>
   </div>
 

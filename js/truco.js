@@ -126,6 +126,8 @@ function aplicarDelta(equipoIdx, delta) {
   const eq = estado.equipos[equipoIdx];
   const nuevo = Math.max(0, Math.min(estado.objetivo, eq.puntos + delta));
   if (nuevo === eq.puntos) return;
+  // El partido arranca con el primer punto (sirve para saber cuánto duró).
+  if (estado.equipos.every((e) => e.puntos === 0)) estado.inicio = Date.now();
   pushUndo();
   eq.puntos = nuevo;
   persistir();
@@ -217,6 +219,7 @@ function guardarResultadoChico(equipoIdx) {
       personasA: estado.equipos[0].personas || [],
       personasB: estado.equipos[1].personas || [],
       equipoGanadorIdx: equipoIdx,
+      duracionSeg: estado.inicio ? Math.round((Date.now() - estado.inicio) / 1000) : null,
     });
   }
 }
