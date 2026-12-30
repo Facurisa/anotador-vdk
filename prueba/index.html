@@ -820,7 +820,7 @@ h1, h2, h3, p { margin: 0 0 10px; }
             </svg><h1 class="titulo-app">Anotador <span class="titulo-vdk">VDK</span></h1></div>
 <button class="boton-recap" id="boton-recap" data-accion="abrir-recap" hidden><span></span></button>
 <form id="entrar" hidden><label for="codigo" style="text-align:center;font-size:1.1rem">Escrib&iacute; el c&oacute;digo del grupo para ver el recap con los partidos reales.</label><input class="input-tiza" id="codigo" maxlength="6" autocomplete="off" style="text-align:center;text-transform:uppercase;letter-spacing:4px;font-size:1.25rem"><button class="btn btn-tiza btn-grande">Entrar</button></form>
-<p id="estado" style="text-align:center;margin-top:14px"></p></div></div></div></section><div class="overlay oculta" id="overlay-recap">
+<p id="estado" style="text-align:center;margin-top:14px"></p><button id="cambiar" class="btn btn-tiza-outline btn-grande" hidden>Cambiar el c&oacute;digo</button></div></div></div></section><div class="overlay oculta" id="overlay-recap">
     <div class="overlay-contenido" style="text-align:center">
       <div id="recap-aviso-fantasma"></div>
       <h2 id="recap-aviso-titulo" style="margin:12px 0 6px"></h2>
@@ -1899,6 +1899,7 @@ var aviso = null;
 function arrancar(c) {
   storage.setCodigoGrupo(c);
   el("entrar").hidden = true;
+  el("cambiar").hidden = false;
   el("estado").textContent = "Trayendo los partidos\u2026";
   iniciarListeners();
   clearTimeout(aviso);
@@ -1907,6 +1908,7 @@ function arrancar(c) {
       el("estado").textContent = "No encontr\xE9 partidos con ese c\xF3digo. Revisalo y prob\xE1 de nuevo.";
       storage.setCodigoGrupo(null);
       detenerListeners();
+      el("cambiar").hidden = true;
       el("entrar").hidden = false;
     }
   }, 9e3);
@@ -1923,6 +1925,17 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-accion]");
   if (b && acciones[b.dataset.accion]) acciones[b.dataset.accion]();
 });
+el("cambiar").onclick = () => {
+  clearTimeout(aviso);
+  detenerListeners();
+  storage.setCodigoGrupo(null);
+  storage.setRecapVisto(null);
+  el("codigo").value = "";
+  el("estado").textContent = "";
+  el("cambiar").hidden = true;
+  el("entrar").hidden = false;
+  el("codigo").focus();
+};
 el("entrar").addEventListener("submit", (e) => {
   e.preventDefault();
   const c = el("codigo").value.trim().toUpperCase();
