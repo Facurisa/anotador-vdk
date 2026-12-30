@@ -1866,7 +1866,7 @@ var acciones = {
 
 // main.js
 var el = (i) => document.getElementById(i);
-var codigo = storage.getCodigoGrupo();
+var codigo = (location.hash.match(/^#([A-Za-z0-9]{4,6})$/) || [])[1]?.toUpperCase() || storage.getCodigoGrupo();
 if (!codigo) {
   try {
     codigo = JSON.parse(localStorage.getItem("anotador.codigoGrupo"));
