@@ -767,7 +767,7 @@ h1, h2, h3, p { margin: 0 0 10px; }
 .rc-progreso { display: flex; gap: 4px; padding: 0 12px; }
 .rc-progreso span { flex: 1; height: 3px; border-radius: 2px; background: rgba(245,243,239,.25); overflow: hidden; }
 .rc-progreso i { display: block; height: 100%; background: #f5f3ef; }
-.rc-barra-sup { display: flex; justify-content: space-between; padding: 6px 8px 0; }
+.rc-barra-sup { display: flex; justify-content: flex-end; padding: 6px 8px 0; }
 .rc-barra-sup button { min-width: 48px; min-height: 44px; padding: 0 12px; font-size: 1.15rem; }
 .rc-contenido { flex: 1; min-height: 0; overflow-y: auto; display: flex; padding: 0 28px 28px; }
 .rc-lamina { margin: auto; width: 100%; max-width: 440px; }

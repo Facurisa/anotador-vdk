@@ -23,7 +23,6 @@ const ARCHIVOS = [
   './js/nombres.js',
   './js/recap.js',
   './js/recap-datos.js',
-  './js/recap-musica.js',
   './img/pats.jpg',
   './img/manual/p01.jpg',
   './img/manual/p02.jpg',

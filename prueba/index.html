@@ -769,7 +769,7 @@ h1, h2, h3, p { margin: 0 0 10px; }
 .rc-progreso { display: flex; gap: 4px; padding: 0 12px; }
 .rc-progreso span { flex: 1; height: 3px; border-radius: 2px; background: rgba(245,243,239,.25); overflow: hidden; }
 .rc-progreso i { display: block; height: 100%; background: #f5f3ef; }
-.rc-barra-sup { display: flex; justify-content: space-between; padding: 6px 8px 0; }
+.rc-barra-sup { display: flex; justify-content: flex-end; padding: 6px 8px 0; }
 .rc-barra-sup button { min-width: 48px; min-height: 44px; padding: 0 12px; font-size: 1.15rem; }
 .rc-contenido { flex: 1; min-height: 0; overflow-y: auto; display: flex; padding: 0 28px 28px; }
 .rc-lamina { margin: auto; width: 100%; max-width: 440px; }
@@ -1045,141 +1045,6 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
-// ../../../../../../home/claude/anotador-vdk/js/recap-musica.js
-var ctx = null;
-var salida = null;
-var eco = null;
-var bajo = null;
-var reloj = null;
-var paso = 0;
-var proximo = 0;
-var ruido = null;
-var TEMPO = 108;
-var SEMI = 60 / TEMPO / 4;
-var INTRO = 64;
-var ACORDES = [[41, [60, 65, 69, 72]], [45, [60, 64, 69, 76]], [43, [59, 62, 67, 74]], [40, [59, 64, 67, 71]]];
-var ARPEGIO = [0, 2, 1, 3, 2, 1, 3, 2];
-var MELODIA = { 0: 81, 6: 79, 12: 76, 16: 77, 24: 76, 28: 72, 32: 74, 38: 76, 44: 79, 48: 76, 56: 71, 60: 74 };
-var hz = (m) => 440 * 2 ** ((m - 69) / 12);
-function nota(m, t, dur, vol, tipo, destino, ataque = 5e-3, desafinar = 0) {
-  const o = ctx.createOscillator();
-  const g = ctx.createGain();
-  o.type = tipo;
-  o.frequency.value = hz(m);
-  o.detune.value = desafinar;
-  g.gain.setValueAtTime(1e-4, t);
-  g.gain.linearRampToValueAtTime(vol, t + ataque);
-  g.gain.exponentialRampToValueAtTime(1e-4, t + dur);
-  o.connect(g).connect(destino);
-  o.start(t);
-  o.stop(t + dur + 0.03);
-}
-function bombo(t) {
-  const o = ctx.createOscillator();
-  const g = ctx.createGain();
-  o.frequency.setValueAtTime(150, t);
-  o.frequency.exponentialRampToValueAtTime(46, t + 0.11);
-  g.gain.setValueAtTime(0.75, t);
-  g.gain.exponentialRampToValueAtTime(1e-4, t + 0.28);
-  o.connect(g).connect(salida);
-  o.start(t);
-  o.stop(t + 0.3);
-}
-function golpe(t, tipo, frec, vol, dur, conEco) {
-  const s = ctx.createBufferSource();
-  s.buffer = ruido;
-  const f = ctx.createBiquadFilter();
-  f.type = tipo;
-  f.frequency.value = frec;
-  const g = ctx.createGain();
-  g.gain.setValueAtTime(vol, t);
-  g.gain.exponentialRampToValueAtTime(1e-4, t + dur);
-  s.connect(f).connect(g);
-  g.connect(salida);
-  if (conEco) g.connect(eco);
-  s.start(t);
-  s.stop(t + dur);
-}
-function tocar(n, t) {
-  const s = n % 16;
-  const [raiz2, notas] = ACORDES[Math.floor(n / 16) % 4];
-  const bateria = n >= INTRO;
-  if (s === 0) notas.slice(0, 3).forEach((m2) => [-9, 9].forEach((d) => nota(m2, t, SEMI * 17, 0.035, "sawtooth", bajo, 0.25, d)));
-  if (s % 2 === 0) nota(notas[ARPEGIO[s / 2]] + 12, t, 0.22, 0.075, "square", eco);
-  if (bateria) {
-    if (s % 4 === 0) bombo(t);
-    else nota(raiz2, t, 0.16, 0.26, "sawtooth", bajo);
-    if (s % 8 === 4) {
-      golpe(t, "bandpass", 1700, 0.5, 0.2, true);
-      nota(55, t, 0.12, 0.18, "triangle", salida);
-    }
-    if (s % 4 === 2) golpe(t, "highpass", 7500, 0.16, 0.06);
-  } else if (n >= INTRO - 16 && s >= 8) golpe(t, "bandpass", 900 + s * 160, 0.05 + s * 0.015, 0.09);
-  const m = n >= INTRO * 2 && MELODIA[n % 64];
-  if (m) [-6, 6].forEach((d) => nota(m, t, 0.75, 0.06, "sawtooth", eco, 0.02, d));
-}
-function agendar() {
-  while (proximo < ctx.currentTime + 0.25) {
-    tocar(paso, proximo);
-    proximo += SEMI;
-    paso += 1;
-  }
-}
-function armarMesa() {
-  salida = ctx.createGain();
-  const comp = ctx.createDynamicsCompressor();
-  salida.connect(comp).connect(ctx.destination);
-  bajo = ctx.createBiquadFilter();
-  bajo.type = "lowpass";
-  bajo.frequency.value = 950;
-  bajo.Q.value = 2;
-  bajo.connect(salida);
-  eco = ctx.createGain();
-  const demora = ctx.createDelay(1);
-  const vuelta = ctx.createGain();
-  const suave = ctx.createBiquadFilter();
-  demora.delayTime.value = SEMI * 3;
-  vuelta.gain.value = 0.42;
-  suave.type = "lowpass";
-  suave.frequency.value = 3200;
-  eco.connect(suave);
-  suave.connect(salida);
-  suave.connect(demora);
-  demora.connect(vuelta);
-  vuelta.connect(demora);
-  vuelta.connect(salida);
-  ruido = ctx.createBuffer(1, ctx.sampleRate / 4, ctx.sampleRate);
-  const d = ruido.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-}
-function iniciar() {
-  const Audio2 = window.AudioContext || window.webkitAudioContext;
-  if (!Audio2 || reloj) return;
-  try {
-    if (navigator.audioSession) navigator.audioSession.type = "playback";
-  } catch (e) {
-  }
-  if (!ctx) {
-    ctx = new Audio2();
-    armarMesa();
-  }
-  ctx.resume();
-  salida.gain.cancelScheduledValues(ctx.currentTime);
-  salida.gain.setValueAtTime(0.7, ctx.currentTime);
-  proximo = ctx.currentTime + 0.08;
-  reloj = setInterval(agendar, 60);
-}
-function detener() {
-  if (!reloj) return;
-  clearInterval(reloj);
-  reloj = null;
-  salida.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
-}
-function cerrar() {
-  detener();
-  paso = 0;
-}
-
 // ../../../../../../home/claude/anotador-vdk/js/historial.js
 function compartirCanvas(canvas, nombreArchivo) {
   canvas.toBlob(async (blob) => {
@@ -1205,6 +1070,8 @@ function compartirCanvas(canvas, nombreArchivo) {
 }
 
 // ../../../../../../home/claude/anotador-vdk/js/recap-datos.js
+var MISMA_PERSONA = { gordo: "Renzo", mayu: "Mateo" };
+var unificar = (lista2) => (lista2 || []).map((p) => ({ ...p, nombre: MISMA_PERSONA[claveNombre(p.nombre)] || p.nombre }));
 var MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "setiembre", "octubre", "noviembre", "diciembre"];
 var DIAS = ["domingo", "lunes", "martes", "mi\xE9rcoles", "jueves", "viernes", "s\xE1bado"];
 function aFecha(ts) {
@@ -1284,11 +1151,11 @@ function cartaDe(i, total) {
   return { ...c, archivo: `./img/cartas/${c.palo === "muestra" ? "oro" : c.palo}-${c.numero}.webp`, nombre: `${c.numero} de ${c.palo === "muestra" ? "la muestra" : c.palo}` };
 }
 function calcularRecap(historial, personas, anio) {
-  const chicos = historial.filter((h) => h.tipo === "truco").map((h) => ({ ...h, cuando: aFecha(h.fecha) })).filter((h) => h.cuando.getFullYear() === anio).sort((a, b) => a.cuando - b.cuando);
+  const chicos = historial.filter((h) => h.tipo === "truco").map((h) => ({ ...h, personasA: unificar(h.personasA), personasB: unificar(h.personasB), cuando: aFecha(h.fecha) })).filter((h) => h.cuando.getFullYear() === anio).sort((a, b) => a.cuando - b.cuando);
   if (!chicos.length) return null;
   const colores = {};
   const nombres = {};
-  personas.forEach((p) => {
+  unificar(personas).forEach((p) => {
     const k = claveNombre(p.nombre);
     colores[k] = p.color;
     nombres[k] = p.nombre;
@@ -1440,7 +1307,6 @@ var laminas = [];
 var actual = 0;
 var persona = null;
 var raiz = null;
-var conMusica = true;
 var restante = DURACION;
 var ultimo = 0;
 var pausado = false;
@@ -1454,7 +1320,7 @@ var chico = (t) => `<p class="rc-texto">${t}</p>`;
 var titulo = (t) => `<h2 class="rc-titulo">${t}</h2>`;
 var numero = (n, sufijo = "") => `<p class="rc-numero"><span data-contar="${n}">${n}</span>${sufijo}</p>`;
 var nombre = (t) => `<p class="rc-nombre">${esc(t)}</p>`;
-var dato = (rotulo, valor, nota2 = "") => `<div class="rc-dato"><span class="rc-rotulo">${rotulo}</span><span class="rc-valor">${esc(valor)}</span>${nota2 ? `<span class="rc-nota">${nota2}</span>` : ""}</div>`;
+var dato = (rotulo, valor, nota = "") => `<div class="rc-dato"><span class="rc-rotulo">${rotulo}</span><span class="rc-valor">${esc(valor)}</span>${nota ? `<span class="rc-nota">${nota}</span>` : ""}</div>`;
 var marcador = (r) => `${r.puntosG} a ${r.puntosP}`;
 var dibujoCarta = (c) => `<img class="rc-carta" src="${c.archivo}" alt="${esc(c.nombre)}" width="190" height="293">`;
 var textoCarta = (p, d) => {
@@ -1567,43 +1433,6 @@ function elegir(clave) {
   laminas = [...laminas.slice(0, corte + 1), ...laminasPersona(persona, datos)];
   mostrar(corte + 1);
 }
-var miAudio = null;
-function sonar(si) {
-  if (miAudio) {
-    if (si) miAudio.play().catch(() => {
-    });
-    else miAudio.pause();
-    return;
-  }
-  if (si) iniciar();
-  else detener();
-}
-function usarMiAudio(archivo) {
-  if (!archivo) return;
-  sonar(false);
-  if (miAudio) URL.revokeObjectURL(miAudio.src);
-  miAudio = new Audio(URL.createObjectURL(archivo));
-  miAudio.loop = true;
-  miAudio.onerror = () => {
-    miAudio = null;
-    toast("No se pudo abrir ese audio");
-    mostrar(0);
-  };
-  laminas[0].quieta = true;
-  mostrar(0);
-  raiz.querySelector(".rc-lamina").insertAdjacentHTML("beforeend", '<div class="rc-botones"><button data-rc="empezar" class="principal">Empezar con mi m\xFAsica</button></div>');
-}
-function desdeElPrincipio() {
-  if (miAudio) miAudio.currentTime = 0;
-  mostrar(0);
-}
-function ponerMusica(si) {
-  conMusica = si;
-  sonar(si);
-  const b = raiz.querySelector('[data-rc="musica"]');
-  b.textContent = si ? "\u266A S\xED" : "\u266A No";
-  b.setAttribute("aria-label", si ? "Apagar la m\xFAsica" : "Prender la m\xFAsica");
-}
 function alTocar(e) {
   const botonPersona = e.target.closest("[data-persona]");
   if (botonPersona) {
@@ -1613,20 +1442,10 @@ function alTocar(e) {
   const boton = e.target.closest("[data-rc]");
   if (boton) {
     const a = boton.dataset.rc;
-    if (a === "cerrar") cerrar2();
-    if (a === "musica") ponerMusica(!conMusica);
+    if (a === "cerrar") cerrar();
     if (a === "compartir") compartir();
     if (a === "otro") mostrar(laminas.findIndex((l) => l.tipo === "elegir"));
-    if (a === "inicio") desdeElPrincipio();
-    if (a === "mi-musica") {
-      pausado = true;
-      raiz.querySelector("input[type=file]").click();
-    }
-    if (a === "empezar") {
-      laminas[0].quieta = false;
-      desdeElPrincipio();
-      ponerMusica(true);
-    }
+    if (a === "inicio") mostrar(0);
     return;
   }
   if (toqueLargo) return;
@@ -1644,18 +1463,12 @@ function alSoltar() {
   toqueLargo = performance.now() - inicioToque > 350;
 }
 function alTeclear(e) {
-  if (e.key === "Escape") cerrar2();
+  if (e.key === "Escape") cerrar();
   if (e.key === "ArrowLeft") mostrar(actual - 1);
   if (e.key === "ArrowRight" && !laminas[actual].quieta) mostrar(actual + 1);
 }
 function alOcultar() {
-  if (document.hidden) {
-    pausado = true;
-    sonar(false);
-  } else {
-    pausado = false;
-    if (conMusica && !laminas[0].quieta) sonar(true);
-  }
+  pausado = document.hidden;
 }
 function abrir() {
   datos = calcularRecap(obtenerHistorial(), obtenerPersonas(), anioDelRecap());
@@ -1669,7 +1482,7 @@ function abrir() {
   raiz.className = "recap";
   raiz.setAttribute("role", "dialog");
   raiz.setAttribute("aria-label", `Recap ${datos.anio}`);
-  raiz.innerHTML = `<div class="rc-progreso"></div><div class="rc-barra-sup"><button data-rc="musica"></button><button data-rc="mi-musica">Usar mi m\xFAsica</button><button data-rc="cerrar" aria-label="Cerrar">\u2715</button></div><div class="rc-contenido"></div><input type="file" accept="audio/*,.mp3,.m4a" hidden>`;
+  raiz.innerHTML = `<div class="rc-progreso"></div><div class="rc-barra-sup"><button data-rc="cerrar" aria-label="Cerrar">\u2715</button></div><div class="rc-contenido"></div>`;
   document.getElementById("app").appendChild(raiz);
   raiz.addEventListener("click", alTocar);
   raiz.addEventListener("pointerdown", alBajar);
@@ -1677,26 +1490,13 @@ function abrir() {
   raiz.addEventListener("pointercancel", alSoltar);
   document.addEventListener("keydown", alTeclear);
   document.addEventListener("visibilitychange", alOcultar);
-  const selector = raiz.querySelector("input[type=file]");
-  selector.addEventListener("change", () => {
-    pausado = false;
-    usarMiAudio(selector.files[0]);
-    selector.value = "";
-  });
-  selector.addEventListener("cancel", () => {
-    pausado = false;
-  });
   pausado = false;
-  if (miAudio) miAudio.currentTime = 0;
   mostrar(0);
-  ponerMusica(conMusica);
   ultimo = performance.now();
   cuadro = requestAnimationFrame(avanzarReloj);
 }
-function cerrar2() {
+function cerrar() {
   cancelAnimationFrame(cuadro);
-  sonar(false);
-  cerrar();
   document.removeEventListener("keydown", alTeclear);
   document.removeEventListener("visibilitychange", alOcultar);
   raiz.remove();

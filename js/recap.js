@@ -2,7 +2,6 @@
 // para todos), después cada uno elige su nombre y ve los suyos.
 import * as ui from './ui.js';
 import * as nube from './nube.js';
-import * as musica from './recap-musica.js';
 import { storage } from './storage.js';
 import { compartirCanvas } from './historial.js';
 import { calcularRecap, anioDelRecap } from './recap-datos.js';
@@ -10,7 +9,7 @@ import { calcularRecap, anioDelRecap } from './recap-datos.js';
 const DURACION = 7000; // ms que dura cada pantalla antes de pasar sola
 
 let datos = null; let laminas = []; let actual = 0; let persona = null;
-let raiz = null; let conMusica = true; let restante = DURACION; let ultimo = 0; let pausado = false; let cuadro = null;
+let raiz = null; let restante = DURACION; let ultimo = 0; let pausado = false; let cuadro = null;
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const lista = (n) => (n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}`);
@@ -153,41 +152,6 @@ function elegir(clave) {
   mostrar(corte + 1);
 }
 
-// Audio propio elegido del celular: suena en vez de la base. No se sube a
-// ningún lado ni se guarda, vive en memoria hasta que se cierra la app.
-let miAudio = null;
-
-function sonar(si) {
-  if (miAudio) { if (si) miAudio.play().catch(() => {}); else miAudio.pause(); return; }
-  if (si) musica.iniciar(); else musica.detener();
-}
-
-function usarMiAudio(archivo) {
-  if (!archivo) return;
-  sonar(false);
-  if (miAudio) URL.revokeObjectURL(miAudio.src);
-  miAudio = new Audio(URL.createObjectURL(archivo));
-  miAudio.loop = true;
-  miAudio.onerror = () => { miAudio = null; ui.toast('No se pudo abrir ese audio'); mostrar(0); };
-  // Se espera un toque para arrancar: así el celular deja sonar y todo sale junto.
-  laminas[0].quieta = true;
-  mostrar(0);
-  raiz.querySelector('.rc-lamina').insertAdjacentHTML('beforeend', '<div class="rc-botones"><button data-rc="empezar" class="principal">Empezar con mi música</button></div>');
-}
-
-function desdeElPrincipio() {
-  if (miAudio) miAudio.currentTime = 0;
-  mostrar(0);
-}
-
-function ponerMusica(si) {
-  conMusica = si;
-  sonar(si);
-  const b = raiz.querySelector('[data-rc="musica"]');
-  b.textContent = si ? '♪ Sí' : '♪ No';
-  b.setAttribute('aria-label', si ? 'Apagar la música' : 'Prender la música');
-}
-
 function alTocar(e) {
   const botonPersona = e.target.closest('[data-persona]');
   if (botonPersona) { elegir(botonPersona.dataset.persona); return; }
@@ -195,12 +159,9 @@ function alTocar(e) {
   if (boton) {
     const a = boton.dataset.rc;
     if (a === 'cerrar') cerrar();
-    if (a === 'musica') ponerMusica(!conMusica);
     if (a === 'compartir') compartir();
     if (a === 'otro') mostrar(laminas.findIndex((l) => l.tipo === 'elegir'));
-    if (a === 'inicio') desdeElPrincipio();
-    if (a === 'mi-musica') { pausado = true; raiz.querySelector('input[type=file]').click(); }
-    if (a === 'empezar') { laminas[0].quieta = false; desdeElPrincipio(); ponerMusica(true); }
+    if (a === 'inicio') mostrar(0);
     return;
   }
   if (toqueLargo) return; // fue para pausar, no para pasar
@@ -216,9 +177,7 @@ function alTeclear(e) {
   if (e.key === 'ArrowLeft') mostrar(actual - 1);
   if (e.key === 'ArrowRight' && !laminas[actual].quieta) mostrar(actual + 1);
 }
-function alOcultar() {
-  if (document.hidden) { pausado = true; sonar(false); } else { pausado = false; if (conMusica && !laminas[0].quieta) sonar(true); }
-}
+function alOcultar() { pausado = document.hidden; }
 
 export function abrir() {
   datos = calcularRecap(nube.obtenerHistorial(), nube.obtenerPersonas(), anioDelRecap());
@@ -229,7 +188,7 @@ export function abrir() {
   raiz.className = 'recap';
   raiz.setAttribute('role', 'dialog');
   raiz.setAttribute('aria-label', `Recap ${datos.anio}`);
-  raiz.innerHTML = `<div class="rc-progreso"></div><div class="rc-barra-sup"><button data-rc="musica"></button><button data-rc="mi-musica">Usar mi música</button><button data-rc="cerrar" aria-label="Cerrar">✕</button></div><div class="rc-contenido"></div><input type="file" accept="audio/*,.mp3,.m4a" hidden>`;
+  raiz.innerHTML = `<div class="rc-progreso"></div><div class="rc-barra-sup"><button data-rc="cerrar" aria-label="Cerrar">✕</button></div><div class="rc-contenido"></div>`;
   document.getElementById('app').appendChild(raiz);
   raiz.addEventListener('click', alTocar);
   raiz.addEventListener('pointerdown', alBajar);
@@ -237,21 +196,14 @@ export function abrir() {
   raiz.addEventListener('pointercancel', alSoltar);
   document.addEventListener('keydown', alTeclear);
   document.addEventListener('visibilitychange', alOcultar);
-  const selector = raiz.querySelector('input[type=file]');
-  selector.addEventListener('change', () => { pausado = false; usarMiAudio(selector.files[0]); selector.value = ''; });
-  selector.addEventListener('cancel', () => { pausado = false; });
   pausado = false;
-  if (miAudio) miAudio.currentTime = 0;
   mostrar(0);
-  ponerMusica(conMusica);
   ultimo = performance.now();
   cuadro = requestAnimationFrame(avanzarReloj);
 }
 
 function cerrar() {
   cancelAnimationFrame(cuadro);
-  sonar(false);
-  musica.cerrar();
   document.removeEventListener('keydown', alTeclear);
   document.removeEventListener('visibilitychange', alOcultar);
   raiz.remove(); raiz = null;
@@ -287,8 +239,7 @@ async function compartir() {
 /* ---------------- Botón e invitación del inicio ---------------- */
 
 // Desde el 31 de diciembre muestra el botón y, la primera vez que se entra en
-// cada celular, una invitación que aparece sola. No arranca directo porque los
-// celulares no dejan sonar música hasta que la persona toca algo.
+// cada celular, una invitación que aparece sola.
 function revisarInicio() {
   const anio = anioDelRecap();
   const hay = !!anio && !!calcularRecap(nube.obtenerHistorial(), nube.obtenerPersonas(), anio);

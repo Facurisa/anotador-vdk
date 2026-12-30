@@ -2,6 +2,11 @@
 // personas, devuelve números. No toca la pantalla ni la nube.
 import { claveNombre } from './nombres.js';
 
+// Personas cargadas con dos nombres: en el recap cuentan como una sola (el
+// historial no se toca). Clave en minúsculas y sin tildes -> nombre que se ve.
+const MISMA_PERSONA = { gordo: 'Renzo', mayu: 'Mateo' };
+const unificar = (lista) => (lista || []).map((p) => ({ ...p, nombre: MISMA_PERSONA[claveNombre(p.nombre)] || p.nombre }));
+
 export const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'setiembre', 'octubre', 'noviembre', 'diciembre'];
 export const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 
@@ -73,14 +78,14 @@ function cartaDe(i, total) {
 export function calcularRecap(historial, personas, anio) {
   const chicos = historial
     .filter((h) => h.tipo === 'truco')
-    .map((h) => ({ ...h, cuando: aFecha(h.fecha) }))
+    .map((h) => ({ ...h, personasA: unificar(h.personasA), personasB: unificar(h.personasB), cuando: aFecha(h.fecha) }))
     .filter((h) => h.cuando.getFullYear() === anio)
     .sort((a, b) => a.cuando - b.cuando);
   if (!chicos.length) return null;
 
   const colores = {};
   const nombres = {};
-  personas.forEach((p) => { const k = claveNombre(p.nombre); colores[k] = p.color; nombres[k] = p.nombre; });
+  unificar(personas).forEach((p) => { const k = claveNombre(p.nombre); colores[k] = p.color; nombres[k] = p.nombre; });
 
   const gente = {};
   const equipos = {};
