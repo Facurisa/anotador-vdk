@@ -54,6 +54,10 @@ export const storage = {
   getRecapPersona: () => leer('recapPersona', null),
   setRecapPersona: (clave) => escribir('recapPersona', clave),
 
+  // Música del recap: prendida salvo que la hayan silenciado en este celular
+  getRecapSonido: () => leer('recapSonido', true),
+  setRecapSonido: (si) => escribir('recapSonido', si),
+
   // Último año cuyo recap ya se ofreció en este celular (para no repetir la invitación)
   getRecapVisto: () => leer('recapVisto', null),
   setRecapVisto: (anio) => escribir('recapVisto', anio),

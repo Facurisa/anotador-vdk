@@ -9,6 +9,7 @@ import { calcularRecap, anioDelRecap } from './recap-datos.js';
 const DURACION = 7000; // ms que dura cada pantalla antes de pasar sola
 
 let datos = null; let laminas = []; let actual = 0; let persona = null;
+let musica = null;
 let raiz = null; let restante = DURACION; let ultimo = 0; let pausado = false; let cuadro = null;
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -26,7 +27,7 @@ const nombre = (t) => `<p class="rc-nombre">${esc(t)}</p>`;
 const dato = (rotulo, valor, nota = '') => `<div class="rc-dato"><span class="rc-rotulo">${rotulo}</span><span class="rc-valor">${esc(valor)}</span>${nota ? `<span class="rc-nota">${nota}</span>` : ''}</div>`;
 const marcador = (r) => `${r.puntosG} a ${r.puntosP}`;
 
-const dibujoCarta = (c) => `<img class="rc-carta" src="${c.archivo}" alt="${esc(c.nombre)}" width="190" height="293">`;
+const dibujoCarta = (c) => `<img class="rc-carta" src="${c.archivo}" alt="${esc(c.nombre)}" width="181" height="293">`;
 
 const textoCarta = (p, d) => {
   if (p.carta.numero === 4 && p.carta.palo === 'copa') return 'La más baja del mazo. Alguien tenía que ser.';
@@ -86,7 +87,7 @@ function laminasPersona(p, d) {
     l.push({ color: 'naranja', html: `${titulo('Asuntos de familia')}${p.hijo ? dato('Tu hijo del año', p.hijo.nombre, `Le ganaste ${p.hijo.ganados} y perdiste ${p.hijo.perdidos}`) : dato('Tu hijo del año', 'No tuviste', 'No le sacaste ventaja a nadie')}${p.papa ? dato('Tu papá del año', p.papa.nombre, `Te ganó ${p.papa.perdidos} y perdió ${p.papa.ganados}`) : dato('Tu papá del año', 'No tuviste', 'Nadie te sacó ventaja')}` });
   }
   if (p.paliza || p.derrota) l.push({ color: 'violeta', html: `${titulo('Tus extremos')}${p.paliza ? dato('Tu mejor paliza', marcador(p.paliza), `Contra ${esc(lista(p.paliza.perdedores))}, el ${fechaCorta(p.paliza.cuando)}`) : ''}${p.derrota ? dato('Tu peor derrota', `${p.derrota.puntosP} a ${p.derrota.puntosG}`, `Contra ${esc(lista(p.derrota.ganadores))}, el ${fechaCorta(p.derrota.cuando)}`) : ''}` });
-  l.push({ color: 'amarillo', html: `${chico('Si fueras una carta, serías el')}${nombre(p.carta.nombre)}${dibujoCarta(p.carta)}${chico(textoCarta(p, d))}<p class="rc-credito">Naipes: Basquetteur, CC BY-SA 3.0</p>` });
+  l.push({ color: 'amarillo', html: `${chico('Si fueras una carta, serías el')}${nombre(p.carta.nombre)}${dibujoCarta(p.carta)}${chico(textoCarta(p, d))}` });
   l.push({ color: 'amarillo', quieta: true, html: `${titulo(`El ${d.anio} de ${esc(p.nombre)}`)}<div class="rc-resumen">${resumenDe(p).map(([r, v]) => dato(r, v)).join('')}</div><div class="rc-botones"><button data-rc="compartir" class="principal">Compartir</button><button data-rc="otro">Ver el de otro</button><button data-rc="inicio">Ver de nuevo</button></div>` });
   return l;
 }
@@ -159,6 +160,7 @@ function alTocar(e) {
   if (boton) {
     const a = boton.dataset.rc;
     if (a === 'cerrar') cerrar();
+    if (a === 'sonido') alternarSonido();
     if (a === 'compartir') compartir();
     if (a === 'otro') mostrar(laminas.findIndex((l) => l.tipo === 'elegir'));
     if (a === 'inicio') mostrar(0);
@@ -177,7 +179,35 @@ function alTeclear(e) {
   if (e.key === 'ArrowLeft') mostrar(actual - 1);
   if (e.key === 'ArrowRight' && !laminas[actual].quieta) mostrar(actual + 1);
 }
-function alOcultar() { pausado = document.hidden; }
+function alOcultar() {
+  pausado = document.hidden;
+  if (document.hidden) musica.pause(); else sonar();
+}
+
+/* ---------------- Música de fondo ---------------- */
+
+const icono = (d) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/>${d}</svg>`;
+const SONIDO_SI = icono('<path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/>');
+const SONIDO_NO = icono('<path d="M16 9.5l5 5M21 9.5l-5 5"/>');
+
+// Los celulares solo dejan sonar si hubo un toque: por eso arranca en abrir().
+// Si no hay internet o el navegador no quiere, el recap sigue en silencio.
+function sonar() {
+  if (storage.getRecapSonido()) musica.play().catch(() => {});
+}
+
+function pintarSonido() {
+  const si = storage.getRecapSonido();
+  const b = raiz.querySelector('[data-rc="sonido"]');
+  b.innerHTML = si ? SONIDO_SI : SONIDO_NO;
+  b.setAttribute('aria-label', si ? 'Silenciar la música' : 'Poner la música');
+}
+
+function alternarSonido() {
+  storage.setRecapSonido(!storage.getRecapSonido());
+  if (storage.getRecapSonido()) sonar(); else musica.pause();
+  pintarSonido();
+}
 
 export function abrir() {
   datos = calcularRecap(nube.obtenerHistorial(), nube.obtenerPersonas(), anioDelRecap());
@@ -188,7 +218,7 @@ export function abrir() {
   raiz.className = 'recap';
   raiz.setAttribute('role', 'dialog');
   raiz.setAttribute('aria-label', `Recap ${datos.anio}`);
-  raiz.innerHTML = `<div class="rc-progreso"></div><div class="rc-barra-sup"><button data-rc="cerrar" aria-label="Cerrar">✕</button></div><div class="rc-contenido"></div>`;
+  raiz.innerHTML = `<div class="rc-progreso"></div><div class="rc-barra-sup"><button data-rc="sonido"></button><button data-rc="cerrar" aria-label="Cerrar">✕</button></div><div class="rc-contenido"></div>`;
   document.getElementById('app').appendChild(raiz);
   raiz.addEventListener('click', alTocar);
   raiz.addEventListener('pointerdown', alBajar);
@@ -196,6 +226,10 @@ export function abrir() {
   raiz.addEventListener('pointercancel', alSoltar);
   document.addEventListener('keydown', alTeclear);
   document.addEventListener('visibilitychange', alOcultar);
+  musica = new Audio('./audio/recap.m4a');
+  musica.loop = true;
+  pintarSonido();
+  sonar();
   pausado = false;
   mostrar(0);
   ultimo = performance.now();
@@ -206,6 +240,7 @@ function cerrar() {
   cancelAnimationFrame(cuadro);
   document.removeEventListener('keydown', alTeclear);
   document.removeEventListener('visibilitychange', alOcultar);
+  musica.pause(); musica.removeAttribute('src'); musica.load(); musica = null;
   raiz.remove(); raiz = null;
 }
 
@@ -226,13 +261,12 @@ async function compartir() {
     x.fillStyle = color; x.textAlign = 'center'; x.fillText(t, W / 2, y);
   };
   const carta = new Image(); carta.src = persona.carta.archivo;
-  try { await carta.decode(); x.save(); x.beginPath(); if (x.roundRect) x.roundRect(W / 2 - 165, 110, 330, 509, 18); else x.rect(W / 2 - 165, 110, 330, 509); x.clip(); x.drawImage(carta, W / 2 - 165, 110, 330, 509); x.restore(); } catch (e) { /* sin la carta, sale igual */ }
+  try { await carta.decode(); x.save(); x.beginPath(); if (x.roundRect) x.roundRect(W / 2 - 165, 100, 330, 535, 18); else x.rect(W / 2 - 165, 100, 330, 535); x.clip(); x.drawImage(carta, W / 2 - 165, 100, 330, 535); x.restore(); } catch (e) { /* sin la carta, sale igual */ }
   escribir(`El ${datos.anio} de ${persona.nombre}`, 750, 100, '#ffd873');
   const filas = resumenDe(persona); const alto = Math.min(170, (H - 180 - 860) / filas.length);
   let y = 870;
   filas.forEach(([r, v]) => { escribir(r, y, 40, 'rgba(245,243,239,.65)'); escribir(v, y + 68, 68, '#fdfdfb'); y += alto; });
   escribir('Anotador VDK', H - 90, 44, 'rgba(245,243,239,.65)');
-  escribir('Naipes: Basquetteur, CC BY-SA 3.0', H - 54, 22, 'rgba(245,243,239,.5)');
   compartirCanvas(c, `truco-${datos.anio}-${persona.clave.replace(/[^a-z0-9]+/g, '-')}.png`);
 }
 

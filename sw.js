@@ -1,6 +1,6 @@
 // Service worker: cachea todo lo necesario para que la app funcione sin internet.
 // Si cambiás archivos de la app, subí el número de VERSION para que los celulares bajen la versión nueva.
-const VERSION = 'anotador-v36';
+const VERSION = 'anotador-v37';
 
 const ARCHIVOS = [
   './',
@@ -121,6 +121,9 @@ self.addEventListener('notificationclick', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  // La música del recap va directo a la red: el iPhone la pide de a pedazos
+  // (Range) y no la reproduce si se le contesta el archivo entero de la caché.
+  if (event.request.url.includes('/audio/') || event.request.headers.has('range')) return;
   // Solo intervenimos en los recursos propios de la app y el SDK de Firebase.
   // Todo lo demás (sobre todo las llamadas en tiempo real de Firestore) pasa
   // de largo sin que el service worker las toque.

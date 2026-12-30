@@ -768,7 +768,7 @@ h1, h2, h3, p { margin: 0 0 10px; }
 .rc-progreso span { flex: 1; height: 3px; border-radius: 2px; background: rgba(245,243,239,.25); overflow: hidden; }
 .rc-progreso i { display: block; height: 100%; background: #f5f3ef; }
 .rc-barra-sup { display: flex; justify-content: flex-end; padding: 6px 8px 0; }
-.rc-barra-sup button { min-width: 48px; min-height: 44px; padding: 0 12px; font-size: 1.15rem; }
+.rc-barra-sup button { display: grid; place-items: center; min-width: 48px; min-height: 44px; padding: 0 12px; font-size: 1.15rem; }
 .rc-contenido { flex: 1; min-height: 0; overflow-y: auto; display: flex; padding: 0 28px 28px; }
 .rc-lamina { margin: auto; width: 100%; max-width: 440px; }
 .rc-lamina > * { animation: rc-entra .5s cubic-bezier(.2,.8,.3,1) both; }
@@ -802,5 +802,4 @@ h1, h2, h3, p { margin: 0 0 10px; }
 .rc-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
 .rc-botones .principal { grid-column: 1 / -1; background: var(--tiza-amarillo); border-color: var(--tiza-amarillo); color: #1b1717; }
 .rc-carta { display: block; width: auto; height: min(293px, 34vh); margin: 0 0 18px; border-radius: 10px; box-shadow: 0 12px 26px rgba(0,0,0,.5); }
-.rc-credito { font-size: .8rem; color: #a9a69e; margin: 0; }
 @media (prefers-reduced-motion: reduce) { .rc-lamina > *, .rc-barra i { animation: none; } }
